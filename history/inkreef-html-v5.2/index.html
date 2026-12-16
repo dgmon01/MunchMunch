@@ -1,0 +1,2908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FBF6EC">
+<meta name="mobile-web-app-capable" content="yes">
+<title>MunchMunch</title>
+<style>
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  background: #FBF6EC; color: #2E3440; overflow: hidden;
+  touch-action: none; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-weight: 800; font-variant-numeric: tabular-nums;
+}
+body {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  --ink: #2E3440; --chip: rgba(255, 253, 248, 0.94); --chipSh: rgba(122, 106, 85, 0.26); --ov: rgba(251, 246, 236, 0.9);
+  --mut: #5E6975; --acc: #005D3B; --accT: #005D3B; --gold: #A35C00; --bad: #B1003F; --b2: #EDE5D6; --b2s: #D8CDB9; --b2t: #4C5764; --mid: #2E3440; --sm: #56616D; --row: rgba(255, 253, 248, 0.86);
+  --go: #2DE69C; --goT: #00472D; --goS: #17A56D; --goA: #25D08C;
+  --hintR: rgba(46, 52, 64, 0.22); --hintD: rgba(46, 52, 64, 0.34);
+}
+body.dark {
+  background: #201E1B; color: #ECE6DC;
+  --ink: #ECE6DC; --chip: rgba(52, 48, 43, 0.94); --chipSh: rgba(12, 11, 9, 0.5); --ov: rgba(32, 30, 27, 0.9);
+  --mut: #B5AC9F; --acc: #9AFFB9; --accT: #9AFFB9; --gold: #FAD200; --bad: #FF959C; --b2: #3A3631; --b2s: #151311; --b2t: #DAD2C6; --mid: #ECE6DC; --sm: #B5AC9F; --row: rgba(52, 48, 43, 0.86);
+  --go: #00713A; --goT: #D9FFE5; --goS: #00482A; --goA: #006434;
+  --hintR: rgba(236, 230, 220, 0.34); --hintD: rgba(236, 230, 220, 0.5);
+}
+#c { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+/* Play screen: the score (top left), the top five (top right) and the kill feed (under the score). Both blocks keep the same
+   distance from their edge and from the top; the small pause button sits on the centre line under the camera hole. */
+#hud {
+  position: absolute; left: 0; right: 0; top: 0; pointer-events: none; display: none;
+  padding-top: calc(max(env(safe-area-inset-top, 0px), var(--inset-top, 0px)) + 14px);
+}
+#hud.show { display: block; }
+#hudL { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 12px); width: 164px; text-align: left; white-space: nowrap; }
+#hudR { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 12px); width: 146px; }
+.chip { display: inline-block; vertical-align: top; min-width: 44px; background: var(--chip); border-radius: 12px; padding: 5px 12px 6px 12px; box-shadow: 0 2px 0 var(--chipSh); }
+.big { font-size: 24px; line-height: 26px; color: var(--accT); transform-origin: 0 60%; }
+.small { font-size: 10px; line-height: 12px; color: var(--sm); }
+#combo { display: inline-block; vertical-align: top; margin: 5px 0 0 8px; font-size: 18px; line-height: 26px; font-weight: 900; color: var(--gold); opacity: 0; transform-origin: 0 60%; }
+#btnPause { position: absolute; left: 50%; margin: -9px 0 0 -22px; width: 44px; height: 44px; padding: 0; background: none; pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+.pz { display: flex; align-items: center; justify-content: center; column-gap: 4px; width: 26px; height: 26px; border-radius: 13px; background: var(--chip); box-shadow: 0 2px 0 var(--chipSh); }
+.pz b { display: block; width: 3px; height: 10px; border-radius: 1px; background: var(--sm); }
+#feed { margin-top: 8px; }
+.fl { display: none; font-size: 11px; line-height: 14px; font-weight: 700; color: var(--mid); background: var(--row); border-radius: 8px; padding: 3px 8px; margin-bottom: 3px; width: -moz-fit-content; width: fit-content; max-width: 164px; box-sizing: border-box; white-space: normal; }
+.fl.on { display: block; }
+.fl.me { color: var(--accT); }
+.fl.bad { color: var(--bad); }
+.sy { display: inline-block; flex: 0 0 auto; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; line-height: 0; }
+.sy svg { display: block; width: 10px; height: 10px; }
+.sy:empty { display: none; }
+#overWhy .sy { width: 12px; height: 12px; } #overWhy .sy svg { width: 12px; height: 12px; }
+#board { background: var(--chip); border-radius: 12px; padding: 5px 10px; box-shadow: 0 2px 0 var(--chipSh); text-align: left; }
+.lb { display: none; align-items: center; font-size: 11px; line-height: 15px; font-weight: 700; color: var(--mid); white-space: nowrap; }
+.lb.on { display: flex; }
+.lb .lr { flex: 0 0 14px; }
+.lb .sy { margin-right: 5px; }
+.lb .ln { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lb .lp { flex: 0 0 auto; padding-left: 6px; color: var(--sm); }
+.lb.me { color: var(--accT); font-weight: 900; }
+.lb.me .lp { color: var(--accT); }
+.lb.sep { border-top: 1px solid var(--b2s); margin-top: 2px; padding-top: 1px; }
+@keyframes mmPop { 0% { opacity: 0; transform: scale(0.6); } 20% { opacity: 1; transform: scale(1.15); } 40% { transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
+@keyframes mmPunch { 0% { transform: scale(1); } 35% { transform: scale(1.2); } 100% { transform: scale(1); } }
+.pop { animation: mmPop 0.8s ease-out both; }
+/* First-steer hint: a copy of the steering stick (ring + thumb dot) that drags itself, under the head, until the first drag.
+   It fades in after half a second, so a player who starts steering at once never sees it. */
+#hint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 16%); display: none; flex-direction: column; align-items: center; pointer-events: none; opacity: 0; }
+#hint.show { display: flex; animation: mmFade 0.4s ease-out 0.5s both; }
+#hint .hr { position: relative; display: block; width: 86px; height: 86px; border-radius: 50%; border: 3px solid var(--hintR); }
+#hint .hr b { position: absolute; left: 30px; top: 30px; width: 26px; height: 26px; border-radius: 50%; background: var(--hintD); animation: mmDrag 1.4s ease-in-out infinite alternate; }
+#hint div { margin-top: 12px; font-size: 15px; line-height: 20px; font-weight: 800; color: var(--ink); background: var(--row); border-radius: 10px; padding: 5px 12px; }
+@keyframes mmFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mmDrag { 0% { transform: translate(-30px, 0); } 100% { transform: translate(30px, 0); } }
+.punch { animation: mmPunch 0.18s ease-out both; }
+/* Menus: one centred column, 280 px wide (narrower on a narrow phone), everything in it the same width. */
+.ov {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  background: var(--ov);
+  padding: calc(max(env(safe-area-inset-top, 0px), var(--inset-top, 0px)) + 16px) 24px calc(env(safe-area-inset-bottom, 0px) + 16px) 24px;
+  box-sizing: border-box;
+}
+.ov.show { display: flex; }
+#rotateOv { background: #FBF6EC; z-index: 10; }
+body.dark #rotateOv { background: #201E1B; }
+h1 { margin: 0; padding-left: 0.04em; font-size: min(48px, 11.5vw); line-height: 1.15; letter-spacing: 0.04em; color: var(--acc); font-weight: 900; white-space: nowrap; }
+h2 { margin: 0; font-size: 28px; line-height: 34px; color: var(--ink); font-weight: 900; }
+.sub { font-size: 13px; line-height: 18px; color: var(--mut); font-weight: 600; margin: 6px 0 0 0; width: 280px; max-width: 100%; }
+.best { font-size: 15px; line-height: 20px; min-height: 20px; color: var(--mut); margin: 10px 0 0 0; }
+.best.nb { color: var(--gold); }
+button {
+  font: inherit; border: 0; border-radius: 16px; cursor: pointer; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent; outline: none;
+}
+.btnBig { background: var(--go); color: var(--goT); font-size: 24px; line-height: 28px; font-weight: 900; padding: 16px 0; width: 280px; max-width: 100%; margin: 16px 0 5px 0; box-shadow: 0 5px 0 var(--goS); }
+.btnBig:active { background: var(--goA); box-shadow: 0 2px 0 var(--goS); transform: translateY(3px); }
+.btnSmall { background: var(--b2); color: var(--b2t); font-size: 15px; line-height: 20px; font-weight: 700; padding: 11px 0; width: 280px; max-width: 100%; margin: 12px 0 3px 0; box-shadow: 0 3px 0 var(--b2s); }
+.row { display: flex; column-gap: 8px; width: 280px; max-width: 100%; margin: 16px 0 3px 0; }
+.row button { flex: 1 1 0; min-width: 0; border-radius: 12px; background: var(--b2); color: var(--b2t); box-shadow: 0 3px 0 var(--b2s); }
+.pill { font-size: 12px; line-height: 16px; font-weight: 700; padding: 9px 0; }
+.pill:active { transform: translateY(2px); }
+.seg { font-size: 15px; line-height: 20px; font-weight: 800; padding: 10px 0; }
+.row .seg.on { background: var(--go); color: var(--goT); box-shadow: 0 3px 0 var(--goS); }
+.stats { display: grid; grid-template-columns: 1fr 88px 56px; row-gap: 4px; align-items: baseline; width: 280px; max-width: 100%; box-sizing: border-box; margin: 14px 0 0 0; padding: 10px 16px 12px 16px; background: var(--row); border-radius: 12px; font-size: 15px; line-height: 20px; }
+.stats .k { color: var(--mut); text-align: left; font-weight: 600; }
+.stats .v { color: var(--ink); text-align: right; }
+.stats .b { color: var(--mut); text-align: right; font-weight: 700; }
+.stats .h { color: var(--mut); font-size: 10px; line-height: 14px; text-align: right; }
+.stats .b.nb { color: var(--gold); }
+#finalScore { font-size: 44px; line-height: 48px; color: var(--acc); margin: 12px 0 0 0; }
+#newBest { margin-top: 0; }
+@media (max-height: 640px) {
+  h1 { font-size: min(34px, 11.5vw); } .sub { font-size: 11px; line-height: 14px; } .btnBig { padding: 10px 0; font-size: 20px; margin-top: 10px; }
+  .row { margin-top: 10px; } .pill { padding: 6px 0; } #finalScore { font-size: 30px; line-height: 32px; } .stats { font-size: 13px; line-height: 17px; margin-top: 8px; padding: 6px 16px 8px 16px; }
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<svg id="symNs" width="0" height="0" aria-hidden="true" style="position:absolute"></svg>
+
+<div id="hud">
+  <div id="hudL">
+    <div class="chip"><div class="big" id="hudScore">0</div><div class="small">SCORE</div></div><div id="combo"></div>
+    <div id="feed"><div class="fl" id="feed0"><i class="sy"></i><span></span><i class="sy"></i><span></span></div><div class="fl" id="feed1"><i class="sy"></i><span></span><i class="sy"></i><span></span></div><div class="fl" id="feed2"><i class="sy"></i><span></span><i class="sy"></i><span></span></div></div>
+  </div>
+  <button class="tap" id="btnPause" type="button" aria-label="Pause"><i class="pz"><b></b><b></b></i></button>
+  <div id="hudR">
+    <div id="board">
+      <div class="lb" id="lb0"><span class="lr"></span><i class="sy"></i><span class="ln"></span><span class="lp"></span></div>
+      <div class="lb" id="lb1"><span class="lr"></span><i class="sy"></i><span class="ln"></span><span class="lp"></span></div>
+      <div class="lb" id="lb2"><span class="lr"></span><i class="sy"></i><span class="ln"></span><span class="lp"></span></div>
+      <div class="lb" id="lb3"><span class="lr"></span><i class="sy"></i><span class="ln"></span><span class="lp"></span></div>
+      <div class="lb" id="lb4"><span class="lr"></span><i class="sy"></i><span class="ln"></span><span class="lp"></span></div>
+      <div class="lb" id="lb5"><span class="lr"></span><i class="sy"></i><span class="ln"></span><span class="lp"></span></div>
+    </div>
+  </div>
+</div>
+
+<div id="hint" aria-hidden="true"><i class="hr"><b></b></i><div>Drag anywhere to steer</div></div>
+
+<div class="ov show" id="startOv">
+  <h1>MUNCHMUNCH</h1>
+  <div class="sub">Drag to steer. Loop out and back home to claim land. If anyone crosses your line, you included, you are out.</div>
+  <div class="best" id="bestLine"></div>
+  <div class="row"><button class="seg tap on" id="btnModeN" type="button">Normal</button><button class="seg tap" id="btnModeC" type="button">Chaos</button></div>
+  <div class="sub" id="modeHint"></div>
+  <button class="btnBig tap" id="btnPlay" type="button">PLAY</button>
+  <div class="row"><button class="pill tap" id="btnHaptic" type="button"></button><button class="pill tap" id="btnSound" type="button"></button><button class="pill tap" id="btnDark" type="button"></button></div>
+</div>
+
+<div class="ov" id="overOv">
+  <h2 id="overTitle">Oops!</h2>
+  <div class="sub" id="overWhy"><i class="sy"></i><span></span></div>
+  <div id="finalScore">0</div>
+  <div class="best" id="newBest"></div>
+  <div class="stats">
+    <div class="k"></div><div class="h">THIS RUN</div><div class="h">BEST</div>
+    <div class="k">Rank</div><div class="v" id="stRank"></div><div class="b" id="pbRank"></div>
+    <div class="k">Kills</div><div class="v" id="stKills">0</div><div class="b" id="pbKills"></div>
+    <div class="k">Time</div><div class="v" id="stTime">0:00</div><div class="b" id="pbTime"></div>
+    <div class="k">Streak</div><div class="v" id="stStreak">0</div><div class="b" id="pbStreak"></div>
+  </div>
+  <button class="btnBig tap" id="btnRestart" type="button">PLAY AGAIN</button>
+  <button class="btnSmall tap" id="btnHome" type="button">Home</button>
+</div>
+
+<div class="ov tap" id="pauseOv">
+  <h2>Paused</h2>
+  <div class="sub">Tap anywhere to resume</div>
+  <div class="row"><button class="pill tap" id="btnSound2" type="button"></button><button class="pill tap" id="btnDark2" type="button"></button><button class="pill tap" id="btnQuit" type="button">Quit</button></div>
+</div>
+
+<div class="ov" id="rotateOv">
+  <h2>Turn your phone upright</h2>
+  <div class="sub">MunchMunch plays in portrait.</div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* =====================================================================
+ * SIMULATION  (no DOM access in this section; driven by Sim.step())
+ *
+ * World units are fine raster cells. Ownership lives on an N x N raster
+ * (Uint8Array) so capture, flood fill, percentages and collisions are exact.
+ * Heads move freely (continuous position + heading, limited turn rate).
+ * An open trail is a polyline for drawing plus its rasterised cells
+ * (4-connected, walked cell by cell) for collision and capture.
+ * ===================================================================== */
+var Sim = (function () {
+  var N = 384, CELLS = N * N, MAXP = 23, DT = 1 / 60, U = 4;
+  var BASE_SPEED = 28, TURN = 6;                         // cells per second, radians per second
+  var R_CUT = 1.4, R_SELF = 1.1, SELF_SKIP = 10, HEAD_D = 2.2, WALL_PAD = 1.0, SPAWN_R = 10;
+  var CX = N / 2, CY = N / 2, HALF = 184, RC = 48;       // arena: rounded square, centre CX,CY
+  var THINK = 3, PLAN_H = 22;
+  var PI = Math.PI, TAU = Math.PI * 2;
+  var C_SELF = 1, C_WALL = 2, C_CUT = 3, C_HEADON = 4, C_ENCLOSED = 5, C_NOLAND = 6;
+  var M_HOME = 0, M_EXIT = 1, M_OUT = 2, M_SIDE = 3, M_RETURN = 4, M_HUNT = 5;
+  var EV_CAPTURE = 1, EV_KILL = 2, EV_DEATH = 3, EV_SPAWN = 4, EV_DECAY = 5, EV_REVENGE = 7, EV_MAX = 64;
+  var CHAOS_SPEED = 1.3, COMBO_TICKS = 240, HOLD_SPEED = 0.6;
+  // score: claiming the whole map would be worth LAND_PTS, so 1 % of it is 100 points; a kill is worth 1 % of the map, revenge two more kills
+  var LAND_PTS = 10000, KILL_PTS = 100, COMBO_PTS = 10, REVENGE_BONUS = 200;
+  var FADE_TICKS = 24, WAVE_TICKS = 20;
+
+  // personalities (leg / side / margin / huntR are in units of U cells):
+  //   0 Coward: small safe bites, runs home at the first sign of anyone      1 Greedy: big loops, reacts late
+  //   2 Hunter: goes for open lines, the player's first
+  var TIERS = [
+    { name: 'Coward', legMin: 2, legMax: 4, sideMin: 2, sideMax: 3, margin: 5, aggro: 0.0, huntR: 0,  waste: 0.15, reactMax: 0, preferHuman: false, maxTrail: 150 },
+    { name: 'Greedy', legMin: 5, legMax: 9, sideMin: 3, sideMax: 7, margin: 1, aggro: 0.3, huntR: 6,  waste: 0.0,  reactMax: 3, preferHuman: false, maxTrail: 260 },
+    { name: 'Hunter', legMin: 4, legMax: 7, sideMin: 2, sideMax: 5, margin: 1, aggro: 0.9, huntR: 10, waste: 0.0,  reactMax: 1, preferHuman: true,  maxTrail: 180 }
+  ];
+  var HUNT_HUMAN_R = 20 * U;
+  var GRACE_T = 30, GRACE_GAP = 2;                       // early quiet difficulty: seconds, and how far spared rivals keep off
+  var RATES = [1, -1, 0.5, -0.5, 0];
+
+  var owner = new Uint8Array(CELLS), trail = new Uint8Array(CELLS), arena = new Uint8Array(CELLS);
+  var tidx = new Int32Array(CELLS), claimTick = new Int32Array(CELLS);
+  var FQ_SIZE = 2 * CELLS + 4 * N + 16, FQ_SAFE = FQ_SIZE - 2 * N - 8;     // every run is filled once and pushes at most its length + 1 seeds
+  var mark = new Uint8Array(CELLS), fq = new Int32Array(FQ_SIZE);
+  var hist = new Int32Array(640), killFlag = new Uint8Array(MAXP + 1);
+  var hitMask = new Int32Array(MAXP + 1), wallFlag = new Uint8Array(MAXP + 1);
+  var evType = new Uint8Array(EV_MAX), evA = new Int16Array(EV_MAX), evB = new Int32Array(EV_MAX),
+      evX = new Float32Array(EV_MAX), evY = new Float32Array(EV_MAX);
+  var ARENA_CELLS = 0, revC = 1, planX = 0, planY = 0;
+
+  function sdf(x, y) {                                   // < 0 inside the arena
+    var qx = (x < CX ? CX - x : x - CX) - (HALF - RC), qy = (y < CY ? CY - y : y - CY) - (HALF - RC);
+    if (qx > 0 && qy > 0) return Math.sqrt(qx * qx + qy * qy) - RC;
+    return (qx > qy ? qx : qy) - RC;
+  }
+  (function () {
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+      if (sdf(x + 0.5, y + 0.5) < 0) { arena[y * N + x] = 1; ARENA_CELLS++; }
+    }
+  })();
+
+  var S = {
+    tick: 0, over: false, overTick: 0, overCause: 0, peak: 0.5, seed: 1,       // fractional fields start fractional: their storage type never changes later
+    evN: 0, resets: 0, chgX0: N, chgY0: N, chgX1: -1, chgY1: -1,
+    botDeaths: new Int32Array(8), tierSpawns: new Int32Array(3),
+    botSpawns: 0, decays: 0, decayCells: 0, maxBots: 0, spawnFails: 0, trappedMoves: 0, captures: 0,
+    plans: 0, replans: 0, blindReturns: 0,
+    mode: 0, spd: 1.5, botMul: 1, skill: 0.5, kResp: 1.5, kHunt: 1.5, kTime: 1.5, ease: 0,
+    revLook: 0, revDone: false, combo: 0, bestCombo: 0, lastCapTick: -100000, humanCaps: 0,
+    overBy: 0, overByLook: 0, overMargin: -0.5,
+    hold: false, holdX: 0.5, holdY: 0.5, t0: 0                                     // waiting for the player's first steer (see step)
+  };
+  var cfg = { director: true };
+
+  var players = [];
+  (function () {
+    for (var i = 0; i <= MAXP; i++) {
+      players.push({
+        id: i, look: i, isHuman: i === 1, ai: i > 1, alive: false, active: false,
+        x: 0, y: 0, nx: 0, ny: 0, ang: 0, want: 0, steer: false, speed: BASE_SPEED,
+        tc: new Int32Array(1024), trailLen: 0,
+        ptx: new Float32Array(256), pty: new Float32Array(256), ptsN: 0, pAng: 0,
+        land: 0, lx0: N, ly0: N, lx1: -1, ly1: -1, tx0: N, ty0: N, tx1: -1, ty1: -1,
+        kills: 0, tier: 0, rev: 0, claimed: 0, bonus: 0, combo: 0, lastCap: -100000,
+        mode: M_HOME, modeUntil: 0, legLeft: 0, outAng: 0, sideAng: 0, turnDir: 1, huntUntil: 0, willHunt: false, spare: false,
+        react: -1, homeDist: 0, hx: 0, hy: 0, homeAt: 0, tgx: 0, tgy: 0, tgAt: 0, wx: 0, wy: 0, wanderAt: 0,
+        blocked: false, turnBias: 1,
+        respawnTick: -1, deathTick: -100000, deathCause: 0, spawnTick: 0,
+        capTick: -100000, cx0: 0, cy0: 0, cx1: -1, cy1: -1
+      });
+    }
+  })();
+
+  /* ---------- seedable PRNG (mulberry32) ---------- */
+  var rs = 1;
+  function rnd() {
+    rs = (rs + 0x6D2B79F5) | 0;
+    var t = Math.imul(rs ^ (rs >>> 15), 1 | rs);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function rint(a, b) { return a + Math.floor(rnd() * (b - a + 1)); }
+  function wrap(a) {
+    if (!(a > -1e6 && a < 1e6)) return 0;
+    while (a > PI) a -= TAU;
+    while (a < -PI) a += TAU;
+    return a;
+  }
+
+  function pushEvent(type, a, b, x, y) {
+    if (S.evN >= EV_MAX) return;
+    var i = S.evN++; evType[i] = type; evA[i] = a; evB[i] = b; evX[i] = x; evY[i] = y;
+  }
+  function touch(x0, y0, x1, y1) {                       // region of the raster that changed (for the renderer)
+    if (x0 < S.chgX0) S.chgX0 = x0; if (y0 < S.chgY0) S.chgY0 = y0;
+    if (x1 > S.chgX1) S.chgX1 = x1; if (y1 > S.chgY1) S.chgY1 = y1;
+  }
+  function growTrail(p) { var a = new Int32Array(p.tc.length * 2); a.set(p.tc); p.tc = a; }
+  function pushPt(p, x, y) {
+    if (p.ptsN >= p.ptx.length) {
+      var a = new Float32Array(p.ptx.length * 2), b = new Float32Array(p.ptx.length * 2);
+      a.set(p.ptx); b.set(p.pty); p.ptx = a; p.pty = b;
+    }
+    p.ptx[p.ptsN] = x; p.pty[p.ptsN] = y; p.ptsN++;
+  }
+
+  function resetPlayer(p) {
+    p.alive = false; p.active = false; p.x = 0; p.y = 0; p.nx = 0; p.ny = 0; p.ang = 0; p.want = 0; p.steer = false;
+    p.speed = BASE_SPEED; p.trailLen = 0; p.ptsN = 0; p.pAng = 0; p.land = 0;
+    p.lx0 = N; p.ly0 = N; p.lx1 = -1; p.ly1 = -1; p.tx0 = N; p.ty0 = N; p.tx1 = -1; p.ty1 = -1;
+    p.kills = 0; p.tier = 0; p.rev = ++revC; p.claimed = 0; p.bonus = 0; p.combo = 0; p.lastCap = -100000;
+    p.mode = M_HOME; p.modeUntil = 0; p.legLeft = 0; p.outAng = 0; p.sideAng = 0; p.turnDir = 1; p.huntUntil = 0; p.willHunt = false; p.spare = false;
+    p.react = -1; p.homeDist = 0; p.hx = 0; p.hy = 0; p.homeAt = 0; p.tgx = 0; p.tgy = 0; p.tgAt = 0; p.wx = 0; p.wy = 0; p.wanderAt = 0;
+    p.blocked = false; p.turnBias = 1;
+    p.respawnTick = -1; p.deathTick = -100000; p.deathCause = 0; p.spawnTick = 0;
+    p.capTick = -100000; p.cx0 = 0; p.cy0 = 0; p.cx1 = -1; p.cy1 = -1;
+    p.ai = p.id > 1;
+  }
+
+  /* Zero every array in place. opts.empty = true gives a blank world with no players (tests). */
+  function reset(seed, opts) {
+    var i;
+    seed = (seed === undefined || seed === null) ? 1 : (seed >>> 0);
+    rs = seed | 0; S.seed = seed;
+    owner.fill(0); trail.fill(0); tidx.fill(0); claimTick.fill(-100000); mark.fill(0); killFlag.fill(0);
+    S.tick = 0; S.over = false; S.overTick = 0; S.overCause = 0; S.peak = 0;
+    S.evN = 0; S.resets++; S.chgX0 = 0; S.chgY0 = 0; S.chgX1 = N - 1; S.chgY1 = N - 1;
+    S.botDeaths.fill(0); S.tierSpawns.fill(0);
+    S.botSpawns = 0; S.decays = 0; S.decayCells = 0; S.maxBots = 0; S.spawnFails = 0; S.trappedMoves = 0; S.captures = 0;
+    S.plans = 0; S.replans = 0; S.blindReturns = 0;
+    var sk = opts && typeof opts.skill === 'number' && isFinite(opts.skill) ? opts.skill : 0.5;
+    if (sk < 0) sk = 0; if (sk > 1) sk = 1;
+    S.mode = opts && opts.mode === 1 ? 1 : 0; S.spd = S.mode === 1 ? CHAOS_SPEED : 1; S.botMul = S.mode === 1 ? 2 : 1;
+    // skill 0.5 is neutral (every factor exactly 1); lower is gentler: slower respawns, fewer and later Hunters
+    S.skill = sk; S.kResp = 1 + (0.5 - sk) * 0.6; S.kHunt = 0.5 + sk; S.kTime = 1 + (0.5 - sk) * 0.8;
+    // the first GRACE_T seconds: below neutral skill, each rival is "spared" with chance S.ease (0.35 -> 0.6, 0.25 and
+    // lower -> every rival). A spared rival does not hunt the player's open line and steers around it while that is possible.
+    S.ease = sk >= 0.5 ? 0 : ((0.5 - sk) / 0.25 > 1 ? 1 : (0.5 - sk) / 0.25);
+    S.revLook = opts && opts.revenge > 1 && opts.revenge <= MAXP ? (opts.revenge | 0) : 0; S.revDone = false;
+    S.combo = 0; S.bestCombo = 0; S.lastCapTick = -100000; S.humanCaps = 0;
+    S.overBy = 0; S.overByLook = 0; S.overMargin = -1; S.hold = false; S.t0 = 0;
+    for (i = 0; i <= MAXP; i++) { resetPlayer(players[i]); players[i].look = i; }
+    cfg.director = !(opts && opts.empty);
+    if (opts && opts.empty) return;
+    assignLooks(seed, S.revLook);
+    var h = players[1];
+    // the human starts well away from the wall, facing the middle of the arena
+    var pos = findSpawn(false, 40);
+    var hx = pos % N, hy = (pos / N) | 0;
+    spawnAt(h, hx, hy, Math.atan2(CY - hy - 0.5, CX - hx - 0.5 + 0.001));
+    h.speed = BASE_SPEED * S.spd;
+    // opts.hold: the head circles on its home patch until the first steer, and the run's clock starts then (the page
+    // uses this, so a first-time player who has not touched yet never drives off into the wall)
+    S.hold = !!(opts && opts.hold); S.holdX = h.x; S.holdY = h.y;
+    for (i = 2; i <= 1 + 5 * S.botMul; i++) {
+      players[i].active = true; players[i].respawnTick = 0;
+      // the first rivals start at least 2.5 s of travel from the player (48 cells was 1.3 s in Chaos: 8 % of first-timers'
+      // Chaos runs ended with a cut by a starting rival within 3 s, often from off the screen)
+      trySpawnBot(players[i], i <= 1 + 3 * S.botMul ? 0 : 1, 2.5 * BASE_SPEED * S.spd);
+    }
+    S.maxBots = 5 * S.botMul;
+    S.peak = h.land / ARENA_CELLS * 100;
+  }
+
+  /* Which name / colour each bot slot wears this run: a shuffle that never touches the game's own random stream.
+     Normal mode shuffles the first eleven looks; Chaos uses all of them. The revenge target always starts in slot 2. */
+  function assignLooks(seed, rev) {
+    var n = S.mode === 1 ? MAXP : 12, s = (seed ^ 0x5bd1e995) | 0, i, j, t;
+    for (i = n; i > 2; i--) {
+      s = (Math.imul(s, 1664525) + 1013904223) | 0;
+      j = 2 + ((s >>> 8) % (i - 1));
+      t = players[i].look; players[i].look = players[j].look; players[j].look = t;
+    }
+    if (rev > 1) {
+      for (i = 2; i <= MAXP; i++) if (players[i].look === rev) break;
+      if (i <= MAXP && i !== 2) { t = players[2].look; players[2].look = rev; players[i].look = t; }
+    }
+  }
+
+  /* ---------- spawning ---------- */
+  function blockClean(cx, cy, tight) {                   // the spawn disc and a ring of 2 around it are untouched
+    var r = SPAWN_R + (tight ? 0 : 2);
+    for (var y = cy - r; y <= cy + r; y++) {
+      var row = y * N;
+      for (var x = cx - r; x <= cx + r; x++) if (owner[row + x] !== 0 || trail[row + x] !== 0) return false;
+    }
+    return true;
+  }
+  function headDistOK(cx, cy, minD) {
+    for (var i = 1; i <= MAXP; i++) {
+      var q = players[i];
+      if (!q.alive) continue;
+      var ax = q.x - cx, ay = q.y - cy;
+      if (ax * ax + ay * ay < minD * minD) return false;
+    }
+    return true;
+  }
+  function areaScore(cx, cy) {
+    var n = 0;
+    for (var y = cy - 24; y <= cy + 24; y += 2) {
+      if (y < 0 || y >= N) continue;
+      var row = y * N;
+      for (var x = cx - 24; x <= cx + 24; x += 2) {
+        if (x < 0 || x >= N) continue;
+        if (arena[row + x] === 1 && owner[row + x] === 0 && trail[row + x] === 0) n++;
+      }
+    }
+    return n;
+  }
+  /* A rival never appears within 2 s of travel of the player's open line (one did, 50 cells away, and cut it 2 s later). */
+  function nearHumanLine(cx, cy) {
+    var h = players[1], k, dx, dy, d = 2 * BASE_SPEED * S.spd * 1.15;
+    if (!h.alive || h.trailLen === 0) return false;
+    for (k = 0; k < h.ptsN; k++) { dx = h.ptx[k] - cx; dy = h.pty[k] - cy; if (dx * dx + dy * dy < d * d) return true; }
+    dx = h.x - cx; dy = h.y - cy;
+    return dx * dx + dy * dy < d * d;
+  }
+  /* Returns the centre cell index of a free spawn disc, or -1 when no neutral place exists. */
+  function findSpawn(bias, wallMargin, humanD) {
+    var need = SPAWN_R + (wallMargin > 6 ? wallMargin : 6), best = -1, bestScore = -1e9, s, bx, by, sc;
+    var h = players[1], lo = Math.ceil(CX - HALF + need), hi = Math.floor(CX + HALF - need);
+    for (s = 0; s < 40; s++) {
+      bx = rint(lo, hi); by = rint(lo, hi);
+      if (bias && h.alive && s < 28) {
+        bx = Math.round(h.x) + rint(-96, 96); by = Math.round(h.y) + rint(-96, 96);
+        if (bx < lo) bx = lo; if (bx > hi) bx = hi; if (by < lo) by = lo; if (by > hi) by = hi;
+      }
+      if (sdf(bx + 0.5, by + 0.5) > -need) continue;
+      if (!headDistOK(bx + 0.5, by + 0.5, 48) || !blockClean(bx, by)) continue;
+      if (nearHumanLine(bx + 0.5, by + 0.5)) continue;
+      if (humanD > 0 && h.alive && (h.x - bx - 0.5) * (h.x - bx - 0.5) + (h.y - by - 0.5) * (h.y - by - 0.5) < humanD * humanD) continue;
+      sc = areaScore(bx, by);
+      if (bias && h.alive) sc -= 0.75 * (Math.abs(h.x - bx) + Math.abs(h.y - by));
+      if (sc > bestScore) { bestScore = sc; best = by * N + bx; }
+    }
+    if (best >= 0) return best;
+    // crowded arena: one sweep over a coarse grid; prefer places far from every head, fall back to nearer ones
+    var b1 = -1, s1 = -1e9, b2 = -1, s2 = -1e9, i, q, d, dmin, ax, ay;
+    var rows = Math.floor((hi - lo) / 4) + 1, r0 = rint(0, rows - 1), rr, found = 0;
+    for (rr = 0; rr < rows && found < 6; rr++) for (by = lo + ((r0 + rr) % rows) * 4, bx = lo; bx <= hi; bx += 4) {
+      if (sdf(bx + 0.5, by + 0.5) > -need) continue;
+      dmin = 1e9;
+      for (i = 1; i <= MAXP; i++) {
+        q = players[i];
+        if (!q.alive) continue;
+        ax = q.x - bx - 0.5; ay = q.y - by - 0.5; d = ax * ax + ay * ay;
+        if (d < dmin) dmin = d;
+      }
+      if (dmin < 36 || !blockClean(bx, by)) continue;
+      // verification v5.1: the nearer fallbacks below obey the player's rules too (they used to ignore them, so in a crowded
+      // arena a rival could still appear half a second from his open line)
+      ax = h.x - bx - 0.5; ay = h.y - by - 0.5;
+      if (nearHumanLine(bx + 0.5, by + 0.5) || (humanD > 0 && h.alive && ax * ax + ay * ay < humanD * humanD)) continue;
+      sc = areaScore(bx, by);
+      if (dmin >= 2304) { found++; if (sc > bestScore) { bestScore = sc; best = by * N + bx; } }
+      else if (dmin >= 576) { if (sc > s1) { s1 = sc; b1 = by * N + bx; } }
+      else if (sc > s2) { s2 = sc; b2 = by * N + bx; }
+    }
+    if (best >= 0) return best;
+    if (b1 >= 0 || b2 >= 0) return b1 >= 0 ? b1 : b2;
+    // a very crowded arena (rivals hold about two thirds of it): a disc that is clean without the spare ring, on a finer grid
+    for (by = lo; by <= hi; by += 2) for (bx = lo; bx <= hi; bx += 2) {
+      if (sdf(bx + 0.5, by + 0.5) > -need || !headDistOK(bx + 0.5, by + 0.5, 6) || nearHumanLine(bx + 0.5, by + 0.5)) continue;
+      ax = h.x - bx - 0.5; ay = h.y - by - 0.5;
+      if (h.alive && ax * ax + ay * ay < (humanD > 48 ? humanD * humanD : 2304)) continue;      // never next to the player
+      if (blockClean(bx, by, true)) return by * N + bx;
+    }
+    return -1;
+  }
+  function claimDisc(p, cx, cy, r) {
+    var id = p.id, x, y, c, o, dx, dy;
+    for (y = cy - r; y <= cy + r; y++) for (x = cx - r; x <= cx + r; x++) {
+      if (x < 0 || y < 0 || x >= N || y >= N) continue;
+      dx = x - cx; dy = y - cy;
+      if (dx * dx + dy * dy > r * r + 1) continue;
+      c = y * N + x; o = owner[c];
+      if (arena[c] === 0 || o === id) continue;
+      if (o !== 0) { players[o].land--; players[o].rev = ++revC; }
+      owner[c] = id; p.land++; p.claimed++;
+      if (x < p.lx0) p.lx0 = x; if (x > p.lx1) p.lx1 = x; if (y < p.ly0) p.ly0 = y; if (y > p.ly1) p.ly1 = y;
+    }
+    p.rev = ++revC;
+    touch(cx - r, cy - r, cx + r, cy + r);
+  }
+  function spawnAt(p, cx, cy, ang) {
+    p.lx0 = N; p.ly0 = N; p.lx1 = -1; p.ly1 = -1; p.land = 0; p.claimed = 0;
+    claimDisc(p, cx, cy, SPAWN_R);
+    p.tx0 = N; p.ty0 = N; p.tx1 = -1; p.ty1 = -1;
+    p.x = cx + 0.5; p.y = cy + 0.5; p.nx = p.x; p.ny = p.y; p.ang = wrap(ang); p.want = p.ang; p.steer = false;
+    p.trailLen = 0; p.ptsN = 0;
+    p.alive = true; p.active = true; p.spawnTick = S.tick;
+    p.bonus = 0; p.combo = 0; p.lastCap = -100000;                       // a new life starts a new score
+    p.mode = M_HOME; p.modeUntil = S.tick + rint(30, 90); p.react = -1; p.willHunt = false;
+    p.wanderAt = 0; p.homeAt = 0; p.tgAt = 0; p.blocked = false; p.turnBias = rnd() < 0.5 ? 1 : -1;
+    pushEvent(EV_SPAWN, p.id, 0, p.x, p.y);
+  }
+  function humanShare() { return players[1].alive ? players[1].land / ARENA_CELLS : 0; }
+  /* The run's clock for the bots' ramps (more rivals, Hunters, speed, quicker respawns): the same clock as the player's
+     time alive, so it waits for his first drag too; nothing gets harder while he has not started. Unlike his time alive it
+     keeps running after his death (the slow-motion moment, simulations of bots alone). */
+  function runT() { return S.hold ? 0 : (S.tick - S.t0) * DT; }
+  /* Quiet difficulty in the opening seconds (never shown). Whether a rival is spared is a hash of the seed, its slot and
+     the spawn count, so the game's random stream is untouched and neutral skill plays exactly as before. */
+  function rollSpare(p) {
+    if (!(S.ease > 0)) { p.spare = false; return; }
+    var h = Math.imul((S.seed | 0) ^ 0x2c1b3c6d, 0x9e3779b1) ^ Math.imul(p.id + 1, 0x85ebca6b) ^ Math.imul(S.botSpawns + 7, 0xc2b2ae35);
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h ^= h >>> 13;
+    p.spare = ((h >>> 8) & 0xffff) / 65536 < S.ease;
+  }
+  function graceFor(p) { return p.spare && runT() < GRACE_T; }
+  function pickTier() {
+    var t = runT();
+    if (humanShare() > 0.40) return 2;
+    var ph = (t >= 300 * S.kTime ? 0.6 : (t >= 150 * S.kTime ? 0.3 : 0)) * S.kHunt;
+    if (rnd() < ph) return 2;
+    return rnd() < (t >= 60 ? 0.5 : 0.4) ? 1 : 0;
+  }
+  function trySpawnBot(p, forcedTier, humanD) {
+    var tier = forcedTier >= 0 ? forcedTier : pickTier();
+    var pos = findSpawn(tier === 2 && humanShare() > 0.40, 6, humanD);
+    if (pos < 0) { S.spawnFails++; p.respawnTick = S.tick + 120; return false; }
+    p.tier = tier; p.kills = 0;
+    spawnAt(p, pos % N, (pos / N) | 0, rnd() * TAU - PI);
+    rollSpare(p);
+    p.speed = botSpeed();
+    S.botSpawns++; S.tierSpawns[tier]++;
+    return true;
+  }
+  function botSpeed() {
+    var b = 0.02 * runT() / 60;
+    if (b > 0.15) b = 0.15;
+    return BASE_SPEED * S.spd * (1 + b);
+  }
+  function respawnDelayTicks() {
+    var f = runT() / 300; if (f > 1) f = 1;
+    return Math.round((3 - 2 * f) * 60 * S.kResp);
+  }
+
+  /* ---------- death ---------- */
+  function clearTrail(p) {
+    var id = p.id, k, c;
+    for (k = 0; k < p.trailLen; k++) { c = p.tc[k]; if (trail[c] === id) trail[c] = 0; }
+    p.trailLen = 0; p.ptsN = 0; p.tx0 = N; p.ty0 = N; p.tx1 = -1; p.ty1 = -1;
+  }
+  function kill(p, cause, killerId) {
+    if (!p.alive) return;
+    var id = p.id, c, x, y;
+    if (p.isHuman) {                                     // how the run ended: who did it, and how far from home the head was
+      S.overBy = killerId > 0 && killerId !== id ? killerId : 0; S.overByLook = S.overBy > 0 ? players[S.overBy].look : 0;
+      S.overMargin = -1;
+      if (p.trailLen > 0 && p.speed > 0) { c = S.blindReturns; findHome(p); S.blindReturns = c; S.overMargin = p.homeDist / p.speed; }
+    }
+    p.alive = false; p.deathTick = S.tick; p.deathCause = cause;
+    clearTrail(p);
+    if (p.land > 0) {
+      for (y = p.ly0; y <= p.ly1; y++) {
+        var r = y * N;
+        for (x = p.lx0; x <= p.lx1; x++) { c = r + x; if (owner[c] === id) owner[c] = 0; }
+      }
+      touch(p.lx0, p.ly0, p.lx1, p.ly1);
+    }
+    p.land = 0; p.lx0 = N; p.ly0 = N; p.lx1 = -1; p.ly1 = -1; p.rev = ++revC;
+    if (killerId > 0 && killerId !== id) {
+      players[killerId].kills++;
+      pushEvent(EV_KILL, killerId, id, p.x, p.y);
+      if (killerId === 1 && S.revLook > 1 && p.look === S.revLook && !S.revDone) {
+        S.revDone = true; players[1].bonus += REVENGE_BONUS; pushEvent(EV_REVENGE, 1, id, p.x, p.y);
+      }
+    }
+    pushEvent(EV_DEATH, id, cause, p.x, p.y);
+    if (p.isHuman) { S.over = true; S.overTick = S.tick; S.overCause = cause; }
+    else { S.botDeaths[cause]++; p.respawnTick = S.tick + respawnDelayTicks(); }
+  }
+
+  /* ---------- capture: thicken the trail by one cell, flood fill from outside, claim what was not reached ---------- */
+  function capture(p, ex, ey) {
+    var id = p.id, x, y, c, n, o, k, dx, dy, row;
+    var x0 = (p.lx0 < p.tx0 ? p.lx0 : p.tx0) - 2, y0 = (p.ly0 < p.ty0 ? p.ly0 : p.ty0) - 2;
+    var x1 = (p.lx1 > p.tx1 ? p.lx1 : p.tx1) + 2, y1 = (p.ly1 > p.ty1 ? p.ly1 : p.ty1) + 2;
+    if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > N - 1) x1 = N - 1; if (y1 > N - 1) y1 = N - 1;
+    for (y = y0; y <= y1; y++) { row = y * N; mark.fill(0, row + x0, row + x1 + 1); }
+    for (k = 0; k < p.trailLen; k++) {
+      c = p.tc[k];
+      for (dy = -N; dy <= N; dy += N) for (dx = -1; dx <= 1; dx++) { n = c + dy + dx; if (arena[n] === 1) mark[n] = 2; }
+    }
+    // scanline flood from the box edge: whole runs of free cells at a time (same result as a cell-by-cell fill, several times faster)
+    var qt = 0, l, r, lo, hi, run;
+    for (x = x0; x <= x1; x++) { fq[qt++] = y0 * N + x; fq[qt++] = y1 * N + x; }
+    for (y = y0 + 1; y < y1; y++) { fq[qt++] = y * N + x0; fq[qt++] = y * N + x1; }
+    while (qt > 0) {
+      c = fq[--qt];
+      if (mark[c] !== 0 || owner[c] === id) continue;
+      y = (c / N) | 0; row = y * N; lo = row + x0; hi = row + x1;
+      l = c; while (l > lo && mark[l - 1] === 0 && owner[l - 1] !== id) l--;
+      r = c; while (r < hi && mark[r + 1] === 0 && owner[r + 1] !== id) r++;
+      for (n = l; n <= r; n++) mark[n] = 1;
+      if (qt > FQ_SAFE) continue;                        // cannot happen (see FQ size); keeps the stack in bounds regardless
+      if (y > y0) {
+        run = false;
+        for (n = l - N; n <= r - N; n++) {
+          if (mark[n] === 0 && owner[n] !== id) { if (!run) { fq[qt++] = n; run = true; } } else run = false;
+        }
+      }
+      if (y < y1) {
+        run = false;
+        for (n = l + N; n <= r + N; n++) {
+          if (mark[n] === 0 && owner[n] !== id) { if (!run) { fq[qt++] = n; run = true; } } else run = false;
+        }
+      }
+    }
+    var gained = 0, gx0 = N, gy0 = N, gx1 = -1, gy1 = -1;
+    for (y = y0; y <= y1; y++) {
+      row = y * N;
+      for (x = x0; x <= x1; x++) {
+        c = row + x;
+        if (mark[c] === 1 || arena[c] === 0) continue;
+        o = owner[c];
+        if (o === id) continue;
+        if (o === 1 && S.hold) continue;                // a player still waiting for his first drag cannot lose his home yet
+        if (o !== 0) { players[o].land--; players[o].rev = ++revC; }
+        owner[c] = id; claimTick[c] = S.tick; gained++;
+        if (x < gx0) gx0 = x; if (x > gx1) gx1 = x; if (y < gy0) gy0 = y; if (y > gy1) gy1 = y;
+        o = trail[c];
+        if (o !== 0 && o !== id) killFlag[o] = 1;
+      }
+    }
+    p.land += gained; p.claimed += gained;
+    clearTrail(p);
+    if (gained > 0) {
+      if (gx0 < p.lx0) p.lx0 = gx0; if (gy0 < p.ly0) p.ly0 = gy0;
+      if (gx1 > p.lx1) p.lx1 = gx1; if (gy1 > p.ly1) p.ly1 = gy1;
+      touch(gx0, gy0, gx1, gy1);
+      p.cx0 = gx0; p.cy0 = gy0; p.cx1 = gx1; p.cy1 = gy1;
+    } else { p.cx0 = 0; p.cy0 = 0; p.cx1 = -1; p.cy1 = -1; }
+    p.capTick = S.tick; p.rev = ++revC;
+    S.captures++;
+    if (gained > 0) captured(p);
+    pushEvent(EV_CAPTURE, id, gained, ex, ey);
+    for (k = 1; k <= MAXP; k++) {
+      var e = players[k];
+      if (k === id || !e.alive) { killFlag[k] = 0; continue; }
+      c = ((e.y | 0) * N) + (e.x | 0);
+      if (killFlag[k] !== 0) kill(e, C_ENCLOSED, id);
+      else if (owner[c] === id && claimTick[c] === S.tick) kill(e, C_ENCLOSED, id);
+      else if (e.land <= 0) kill(e, C_NOLAND, id);
+      killFlag[k] = 0;
+    }
+    return gained;
+  }
+
+  /* A streak: the next loop closed within COMBO_TICKS of the last one. It pays a small bonus, to rivals exactly as to the player. */
+  function captured(p) {
+    p.combo = S.tick - p.lastCap <= COMBO_TICKS ? p.combo + 1 : 1;
+    if (p.combo > 1) p.bonus += COMBO_PTS * (p.combo > 9 ? 8 : p.combo - 1);
+    p.lastCap = S.tick;
+    if (p.id === 1) {
+      S.combo = p.combo; S.lastCapTick = S.tick; S.humanCaps++;
+      if (S.combo > S.bestCombo) S.bestCombo = S.combo;
+    }
+  }
+  /* ---------- input ---------- */
+  function setSteer(id, a) {
+    var p = players[id];
+    if (!p || !p.alive) return false;
+    if (typeof a !== 'number' || !isFinite(a)) return false;
+    if (id === 1 && S.hold) { S.hold = false; S.t0 = S.tick; p.speed = BASE_SPEED * S.spd; }
+    p.want = wrap(a); p.steer = true;
+    return true;
+  }
+
+  /* ---------- bot helpers ---------- */
+  function rayRoom(x, y, a, maxD) {                      // free distance towards a before the wall zone
+    var dx = Math.cos(a) * 4, dy = Math.sin(a) * 4, d = 0;
+    while (d < maxD) { x += dx; y += dy; if (sdf(x, y) > -8) break; d += 4; }
+    return d;
+  }
+  function trailNear(p, x, y, skipRecent) {              // own trail within 2 cells of a point
+    var id = p.id, x0 = (x - 2) | 0, x1 = (x + 2) | 0, y0 = (y - 2) | 0, y1 = (y + 2) | 0, cx, cy, c, dx, dy, row;
+    var lim = p.trailLen - 1 - SELF_SKIP - 4;
+    for (cy = y0; cy <= y1; cy++) {
+      row = cy * N;
+      for (cx = x0; cx <= x1; cx++) {
+        c = row + cx;
+        if (trail[c] !== id) continue;
+        if (skipRecent && tidx[c] >= lim) continue;
+        dx = cx + 0.5 - x; dy = cy + 0.5 - y;
+        if (dx * dx + dy * dy <= 4) return true;
+      }
+    }
+    return false;
+  }
+  /* Forward-simulates the head: turn at `rate` for n1 double-steps, then steer for the target.
+     Returns the double-step at which it would hit the wall zone or its own trail, PLAN_H when it
+     survives the horizon, PLAN_H + 1 when it gets home. */
+  function simPlan(p, rate, n1, tx, ty) {
+    var x = p.x, y = p.y, a = p.ang, v = p.speed * DT * 2, w = TURN * DT * 2, id = p.id, hasTrail = p.trailLen > 0, i, d;
+    var keepOff = id !== 1 && players[1].trailLen > 0 && graceFor(p);
+    for (i = 0; i < PLAN_H; i++) {
+      if (i < n1) a += rate * w;
+      else { d = wrap(Math.atan2(ty - y, tx - x) - a); a += d > w ? w : (d < -w ? -w : d); }
+      x += Math.cos(a) * v; y += Math.sin(a) * v;
+      if (sdf(x, y) > -2.4) return i;
+      if (keepOff && keepOffLine(x, y)) return i;
+      if (hasTrail) {
+        if (owner[((y | 0) * N) + (x | 0)] === id) { planX = x; planY = y; return PLAN_H + 1; }
+        if (trailNear(p, x, y, i < 3)) return i;
+      }
+    }
+    planX = x; planY = y;
+    return PLAN_H;
+  }
+  function keepOffLine(x, y) {                          // the player's open line within GRACE_GAP cells of (x, y)
+    var x0 = (x - GRACE_GAP) | 0, x1 = (x + GRACE_GAP) | 0, y0 = (y - GRACE_GAP) | 0, y1 = (y + GRACE_GAP) | 0, cx, cy;
+    if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > N - 1) x1 = N - 1; if (y1 > N - 1) y1 = N - 1;
+    for (cy = y0; cy <= y1; cy++) for (cx = x0; cx <= x1; cx++) if (trail[cy * N + cx] === 1) return true;
+    return false;
+  }
+  /* Picks the heading to ask for: straight for the target when that is safe, otherwise the turn that survives longest. */
+  function plan(p, tx, ty) {
+    var r = simPlan(p, 0, 0, tx, ty), k, m, n1, rate, sc, best = -1e9, bestRate = 0, bestR = r;
+    S.plans++;
+    if (r >= PLAN_H) { p.blocked = false; return Math.atan2(ty - p.y, tx - p.x); }
+    p.blocked = true; S.replans++;
+    for (k = 0; k < 5; k++) {
+      rate = RATES[k] * p.turnBias;
+      for (m = 0; m < 3; m++) {
+        n1 = m === 0 ? 5 : (m === 1 ? 11 : PLAN_H);
+        r = simPlan(p, rate, n1, tx, ty);
+        sc = (r > PLAN_H ? PLAN_H : r) * 100 + (r > PLAN_H ? 50 : 0) - m * 10 - k;
+        if (sc > best) { best = sc; bestRate = rate; bestR = r; }
+        if (rate === 0) break;
+      }
+    }
+    if (bestR < PLAN_H) S.trappedMoves++;
+    if (bestRate > 0) p.turnBias = 1; else if (bestRate < 0) p.turnBias = -1;
+    return p.ang + bestRate * TURN * DT * THINK;
+  }
+  function enterHome(p) {
+    p.mode = M_HOME; p.modeUntil = S.tick + rint(30, 90); p.react = -1; p.wanderAt = 0;
+    p.willHunt = rnd() < TIERS[p.tier].aggro;
+  }
+  function toReturn(p) { p.mode = M_RETURN; p.homeAt = 0; }
+  function pickOut(p) {
+    var h = players[1], t = TIERS[p.tier], a, k, room, w, bestW = -1, found = false, base;
+    if (h.alive && t.preferHuman && rnd() < 0.6) {
+      a = Math.atan2(h.y - p.y, h.x - p.x);
+      if (rayRoom(p.x, p.y, a, 40) >= 24) { p.outAng = a; return; }
+    }
+    base = rnd() * TAU;
+    for (k = 0; k < 10; k++) {
+      a = base + k * TAU / 10;
+      room = rayRoom(p.x, p.y, a, 64);
+      if (room < 24) continue;
+      w = rnd() * (room > 48 ? 48 : room);
+      if (w > bestW) { bestW = w; p.outAng = wrap(a); found = true; }
+    }
+    if (!found) p.outAng = Math.atan2(CY - p.y, CX - p.x);
+  }
+  function startSide(p) {
+    var t = TIERS[p.tier], len = rint(t.sideMin, t.sideMax) * U, turn = 1.25 + rnd() * 0.6;
+    var a = wrap(p.outAng + p.turnDir * turn);
+    if (rayRoom(p.x, p.y, a, len + 12) < len + 8) {
+      p.turnDir = -p.turnDir; a = wrap(p.outAng + p.turnDir * turn);
+      if (rayRoom(p.x, p.y, a, len + 12) < len + 8) { toReturn(p); return; }
+    }
+    p.mode = M_SIDE; p.sideAng = a; p.legLeft = len;
+  }
+  /* Nearest own land in a straight line that does not cross the own trail (32 rays). */
+  function findHome(p) {
+    var id = p.id, best = 1e9, k, a, dx, dy, x, y, s, c, d;
+    for (k = 0; k < 32; k++) {
+      a = p.ang + k * (TAU / 32);
+      dx = Math.cos(a); dy = Math.sin(a); x = p.x; y = p.y;
+      for (s = 1; s <= 170; s++) {
+        x += dx; y += dy;
+        c = ((y | 0) * N) + (x | 0);
+        if (arena[c] === 0) break;
+        if (owner[c] === id) {
+          d = s + (k <= 16 ? k : 32 - k) * 0.75;
+          if (d < best) { best = d; p.hx = x + dx * 2; p.hy = y + dy * 2; p.homeDist = s; }
+          break;
+        }
+        if (s > 3 && trail[c] === id) break;
+      }
+    }
+    if (best >= 1e9) {
+      S.blindReturns++;
+      if (p.ptsN > 0) { p.hx = p.ptx[0]; p.hy = p.pty[0]; } else { p.hx = (p.lx0 + p.lx1 + 1) / 2; p.hy = (p.ly0 + p.ly1 + 1) / 2; }
+      dx = p.hx - p.x; dy = p.hy - p.y; p.homeDist = Math.sqrt(dx * dx + dy * dy);
+    }
+  }
+  function findTarget(p) {
+    var t = TIERS[p.tier], R = t.huntR * U, id = p.id, best = 1e9, x, y, o, dist, dx, dy, row;
+    if (R <= 0) return false;
+    var skip1 = id !== 1 && graceFor(p);                 // a spared rival leaves the player's line alone early on
+    if (t.preferHuman && id !== 1 && !skip1) {                     // the player's open line first, from much further away
+      var h = players[1], k, bk = -1;
+      if (h.alive && h.ptsN > 1) {
+        for (k = 1; k < h.ptsN; k++) {
+          dx = h.ptx[k] - p.x; dy = h.pty[k] - p.y; dist = dx * dx + dy * dy;
+          if (dist < best) { best = dist; bk = k; }
+        }
+        if (bk > 0 && best <= HUNT_HUMAN_R * HUNT_HUMAN_R && trail[((h.pty[bk] | 0) * N) + (h.ptx[bk] | 0)] === 1) {
+          p.tgx = h.ptx[bk]; p.tgy = h.pty[bk]; p.tgAt = S.tick + 9;
+          return true;
+        }
+        best = 1e9;
+      }
+    }
+    var px = p.x | 0, py = p.y | 0, x0 = px - R, x1 = px + R, y0 = py - R, y1 = py + R;
+    if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > N - 1) x1 = N - 1; if (y1 > N - 1) y1 = N - 1;
+    for (y = y0; y <= y1; y++) {
+      row = y * N;
+      for (x = x0; x <= x1; x++) {
+        o = trail[row + x];
+        if (o === 0 || o === id || (o === 1 && skip1)) continue;
+        dx = x - px; dy = y - py; dist = dx * dx + dy * dy;
+        if (o === 1 && t.preferHuman) dist *= 0.36;
+        if (dist < best) { best = dist; p.tgx = x + 0.5; p.tgy = y + 0.5; }
+      }
+    }
+    p.tgAt = S.tick + 9;
+    return best < 1e9;
+  }
+  function huntOk(p) {                                   // keeps the current target while it is still a foreign trail
+    if (S.tick < p.tgAt) {
+      var o = trail[((p.tgy | 0) * N) + (p.tgx | 0)];
+      if (o !== 0 && o !== p.id) return true;
+    }
+    return findTarget(p);
+  }
+  function threatened(p) {
+    var lim = p.homeDist + TIERS[p.tier].margin * U + 4, l2 = lim * lim, id = p.id, i, k, dx, dy;
+    for (i = 1; i <= MAXP; i++) {
+      var e = players[i];
+      if (i === id || !e.alive) continue;
+      if (e.x < p.tx0 - lim || e.x > p.tx1 + 1 + lim || e.y < p.ty0 - lim || e.y > p.ty1 + 1 + lim) continue;
+      dx = p.x - e.x; dy = p.y - e.y;
+      if (dx * dx + dy * dy <= l2) return true;
+      for (k = 0; k < p.ptsN; k++) {
+        dx = p.ptx[k] - e.x; dy = p.pty[k] - e.y;
+        if (dx * dx + dy * dy <= l2) return true;
+      }
+    }
+    return false;
+  }
+
+  /* ---------- bot brain: runs every THINK ticks, sets the heading the bot asks for ---------- */
+  function botThink(p) {
+    var t = TIERS[p.tier], id = p.id, tx, ty, a, d, k, x, y, dx, dy;
+    if (p.trailLen === 0) {
+      if (p.mode === M_OUT || p.mode === M_SIDE || p.mode === M_RETURN) enterHome(p);
+      if (p.mode === M_HUNT && (S.tick >= p.huntUntil || !huntOk(p))) enterHome(p);
+      if (p.mode === M_HOME) {
+        if (p.willHunt && S.tick >= p.tgAt && findTarget(p)) { p.mode = M_HUNT; p.huntUntil = S.tick + 180; p.willHunt = false; }
+        else if (S.tick >= p.modeUntil) { p.mode = M_EXIT; pickOut(p); }
+      } else if (p.mode === M_EXIT && p.blocked) pickOut(p);
+    } else {
+      if (p.mode === M_HOME || p.mode === M_EXIT) {
+        if (p.mode === M_HOME) p.outAng = p.ang;
+        p.mode = M_OUT; p.legLeft = rint(t.legMin, t.legMax) * U; p.turnDir = rnd() < 0.5 ? 1 : -1;
+      }
+      if (p.mode === M_HUNT && (S.tick >= p.huntUntil || !huntOk(p))) toReturn(p);
+      if (p.trailLen >= t.maxTrail && p.mode !== M_RETURN) toReturn(p);
+      if (p.mode !== M_RETURN) {
+        dx = p.x - p.ptx[0]; dy = p.y - p.pty[0]; p.homeDist = Math.sqrt(dx * dx + dy * dy);
+        if (threatened(p)) {
+          if (p.react < 0) p.react = rint(0, t.reactMax);
+          if (p.react === 0) toReturn(p); else p.react--;
+        }
+      }
+      if (p.mode === M_OUT) {
+        p.legLeft -= p.speed * DT * THINK;
+        if (p.legLeft <= 0 || p.blocked || (t.waste > 0 && rnd() < t.waste * 0.3)) startSide(p);
+      } else if (p.mode === M_SIDE) {
+        p.legLeft -= p.speed * DT * THINK;
+        if (p.legLeft <= 0 || p.blocked) toReturn(p);
+      }
+    }
+    if (p.mode === M_HOME) {
+      dx = p.wx - p.x; dy = p.wy - p.y;
+      if (S.tick >= p.wanderAt || dx * dx + dy * dy < 16) {
+        p.wx = (p.lx0 + p.lx1 + 1) / 2; p.wy = (p.ly0 + p.ly1 + 1) / 2;
+        for (k = 0; k < 4; k++) {
+          a = rnd() * TAU; d = 6 + rnd() * 14;
+          x = p.x + Math.cos(a) * d; y = p.y + Math.sin(a) * d;
+          if (x >= 1 && y >= 1 && x < N - 1 && y < N - 1 && owner[((y | 0) * N) + (x | 0)] === id) { p.wx = x; p.wy = y; break; }
+        }
+        p.wanderAt = S.tick + rint(20, 50);
+      }
+      tx = p.wx; ty = p.wy;
+    } else if (p.mode === M_EXIT || p.mode === M_OUT) {
+      tx = p.x + Math.cos(p.outAng) * 200; ty = p.y + Math.sin(p.outAng) * 200;
+    } else if (p.mode === M_SIDE) {
+      tx = p.x + Math.cos(p.sideAng) * 200; ty = p.y + Math.sin(p.sideAng) * 200;
+    } else if (p.mode === M_RETURN) {
+      if (S.tick >= p.homeAt) { findHome(p); p.homeAt = S.tick + 9; }
+      tx = p.hx; ty = p.hy;
+    } else { tx = p.tgx; ty = p.tgy; }
+    p.want = wrap(plan(p, tx, ty)); p.steer = true;
+  }
+
+  /* ---------- endless-mode director ---------- */
+  function director() {
+    var t = runT(), cap = 5 + Math.floor(t / 45), i, p, sp = botSpeed();
+    if (cap > 11) cap = 11;
+    cap *= S.botMul;
+    if (cap > S.maxBots) S.maxBots = cap;
+    for (i = 2; i <= MAXP; i++) {
+      p = players[i];
+      if (p.alive) { p.speed = sp; continue; }
+      if (i > 1 + cap) continue;
+      if (!p.active) { p.active = true; p.respawnTick = S.tick; }
+      if (S.tick >= p.respawnTick) trySpawnBot(p, -1);
+    }
+    if (S.tick % 300 === 0 && !S.over) decay();
+  }
+  /* Above 70% share: shed about 1% of the arena from the land furthest from the head. */
+  function decay() {
+    var h = players[1];
+    if (!h.alive || h.land <= ARENA_CELLS * 0.70) return;
+    var want = Math.round(ARENA_CELLS * 0.01), x, y, c, d, dx, dy, cum = 0, th = -1, removed = 0, row;
+    var hx = h.x | 0, hy = h.y | 0, x0 = N, y0 = N, x1 = -1, y1 = -1;
+    hist.fill(0);
+    for (y = h.ly0; y <= h.ly1; y++) {
+      row = y * N;
+      for (x = h.lx0; x <= h.lx1; x++) {
+        if (owner[row + x] !== 1) continue;
+        dx = x - hx; dy = y - hy;
+        hist[Math.sqrt(dx * dx + dy * dy) | 0]++;
+      }
+    }
+    for (d = 639; d >= 32; d--) { cum += hist[d]; if (hist[d] > 0) th = d; if (cum >= want) break; }
+    if (th < 0) return;
+    for (y = h.ly0; y <= h.ly1 && removed < want; y++) {
+      row = y * N;
+      for (x = h.lx0; x <= h.lx1 && removed < want; x++) {
+        c = row + x;
+        if (owner[c] !== 1) continue;
+        dx = x - hx; dy = y - hy;
+        if ((Math.sqrt(dx * dx + dy * dy) | 0) < th) continue;
+        if (h.land <= 400) { y = N; break; }
+        owner[c] = 0; h.land--; removed++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    if (removed > 0) {
+      S.decays++; S.decayCells += removed; h.rev = ++revC; touch(x0, y0, x1, y1);
+      pushEvent(EV_DECAY, 1, removed, h.x, h.y);
+    }
+  }
+
+  /* ---------- head-on collisions ----------
+     A head inside its own land is safe (two at home pass through each other; one at home wins). When neither is at home
+     the one with more land wins and is credited with the kill; only an exact tie kills both (before, every such crash
+     killed both: 37-40 % of an expert's deaths, decided by tiny timing). */
+  function headOn(a, b, safeA, safeB) {
+    if (safeA && safeB) return;
+    if (safeA) kill(b, C_HEADON, a.id);
+    else if (safeB) kill(a, C_HEADON, b.id);
+    else if (a.land > b.land) kill(b, C_HEADON, a.id);
+    else if (b.land > a.land) kill(a, C_HEADON, b.id);
+    else { kill(a, C_HEADON, 0); kill(b, C_HEADON, 0); }
+  }
+
+  /* Open trails within reach of the head while it moves from (x,y) to (nx,ny): bit mask of their owners.
+     Sampled at most half a cell apart, so nothing is skipped at any speed. */
+  function scanHits(p) {
+    var id = p.id, dx = p.nx - p.x, dy = p.ny - p.y, len = Math.sqrt(dx * dx + dy * dy);
+    var n = Math.ceil(len / 0.5), s, sx, sy, x0, x1, y0, y1, cx, cy, c, t, ex, ey, d2, row, m = 0;
+    if (n < 1) n = 1;
+    if (n > 4096) n = 4096;
+    var lim = p.trailLen - 1 - SELF_SKIP;
+    for (s = 1; s <= n; s++) {
+      sx = p.x + dx * s / n; sy = p.y + dy * s / n;
+      x0 = (sx - R_CUT) | 0; x1 = (sx + R_CUT) | 0; y0 = (sy - R_CUT) | 0; y1 = (sy + R_CUT) | 0;
+      if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > N - 1) x1 = N - 1; if (y1 > N - 1) y1 = N - 1;
+      for (cy = y0; cy <= y1; cy++) {
+        row = cy * N;
+        for (cx = x0; cx <= x1; cx++) {
+          c = row + cx; t = trail[c];
+          if (t === 0) continue;
+          ex = cx + 0.5 - sx; ey = cy + 0.5 - sy; d2 = ex * ex + ey * ey;
+          if (t === id) { if (d2 <= R_SELF * R_SELF && tidx[c] < lim) m |= 1 << id; }
+          else if (d2 <= R_CUT * R_CUT) m |= 1 << t;
+        }
+      }
+    }
+    return m;
+  }
+
+  function enterCell(p, c, x0, y0) {
+    var id = p.id, v;
+    if (owner[c] === id) {
+      if (p.trailLen > 0) capture(p, (c % N) + 0.5, ((c / N) | 0) + 0.5);
+      return;
+    }
+    v = trail[c];
+    if (v === id) return;
+    if (v !== 0) kill(players[v], C_CUT, id);            // two trails can never share a cell
+    if (p.trailLen === 0) { p.ptsN = 0; pushPt(p, x0, y0); p.pAng = p.ang; }
+    if (p.trailLen >= p.tc.length) growTrail(p);
+    trail[c] = id; tidx[c] = p.trailLen; p.tc[p.trailLen++] = c;
+    var x = c % N, y = (c / N) | 0;
+    if (x < p.tx0) p.tx0 = x; if (x > p.tx1) p.tx1 = x; if (y < p.ty0) p.ty0 = y; if (y > p.ty1) p.ty1 = y;
+  }
+  /* Commits the move, visiting every cell the segment passes through (4-connected walk). */
+  function advance(p) {
+    var x0 = p.x, y0 = p.y, x1 = p.nx, y1 = p.ny;
+    var cx = Math.floor(x0), cy = Math.floor(y0), ex = Math.floor(x1), ey = Math.floor(y1);
+    if (cx !== ex || cy !== ey) {
+      var dx = x1 - x0, dy = y1 - y0, sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
+      var tdx = dx !== 0 ? Math.abs(1 / dx) : 1e30, tdy = dy !== 0 ? Math.abs(1 / dy) : 1e30;
+      var tmx = dx !== 0 ? (dx > 0 ? cx + 1 - x0 : x0 - cx) * tdx : 1e30;
+      var tmy = dy !== 0 ? (dy > 0 ? cy + 1 - y0 : y0 - cy) * tdy : 1e30;
+      var guard = Math.abs(ex - cx) + Math.abs(ey - cy);
+      while (guard-- > 0) {
+        if (cx === ex) cy += sy;
+        else if (cy === ey) cx += sx;
+        else if (tmx < tmy) { cx += sx; tmx += tdx; }
+        else { cy += sy; tmy += tdy; }
+        enterCell(p, cy * N + cx, x0, y0);
+        if (!p.alive) return;
+      }
+    }
+    p.x = x1; p.y = y1;
+    if (p.trailLen > 0) {
+      var da = wrap(p.ang - p.pAng), ax = x1 - p.ptx[p.ptsN - 1], ay = y1 - p.pty[p.ptsN - 1];
+      if (da < 0) da = -da;
+      if (da > 0.2 || ax * ax + ay * ay > 64) { pushPt(p, x1, y1); p.pAng = p.ang; }
+    }
+  }
+
+  /* Before the first steer: an idle loop on the home patch, at HOLD_SPEED and the tightest turn, so the circle
+     (5.6 cells across in Normal, 7.3 in Chaos, starting at the patch centre) never leaves the patch (radius 10). The life's clock stays at zero. */
+  function holdCircle(p) {
+    p.speed = BASE_SPEED * S.spd * HOLD_SPEED; p.want = wrap(p.ang + 1); p.spawnTick = S.tick;      // p.steer stays false: he has not steered
+  }
+
+  /* ---------- one fixed 1/60 s step ---------- */
+  function step() {
+    var i, j, p, q, d, m, dx, dy, any = 0, lim = TURN * DT;
+    S.tick++;
+    if (cfg.director) director();
+
+    // 1. think, steer, propose the move; the wall is checked on the proposed position
+    for (i = 1; i <= MAXP; i++) {
+      p = players[i];
+      wallFlag[i] = 0; hitMask[i] = 0;
+      if (!p.alive) continue;
+      if (i === 1 && S.hold && p.ai) { S.hold = false; S.t0 = S.tick - 1; }   // a head steered by the bot brain (tests) does not wait
+      if (p.ai && (S.tick + i) % THINK === 0) botThink(p);
+      else if (i === 1 && S.hold && !p.ai) holdCircle(p);
+      if (p.steer || (i === 1 && S.hold && !p.ai)) {
+        d = wrap(p.want - p.ang);
+        if (d > lim) d = lim; else if (d < -lim) d = -lim;
+        p.ang = wrap(p.ang + d);
+      }
+      p.nx = p.x + Math.cos(p.ang) * p.speed * DT;
+      p.ny = p.y + Math.sin(p.ang) * p.speed * DT;
+      if (!(sdf(p.nx, p.ny) <= -WALL_PAD)) wallFlag[i] = 1;
+    }
+    for (i = 1; i <= MAXP; i++) if (wallFlag[i] !== 0) kill(players[i], C_WALL, 0);
+
+    // 2. head-on: a head inside its own land survives; otherwise the bigger land wins
+    for (i = 1; i < MAXP; i++) {
+      p = players[i];
+      if (!p.alive) continue;
+      if (i === 1 && S.hold) continue;                  // a head still waiting for its first drag is not in play yet: rivals pass through it
+      for (j = i + 1; j <= MAXP; j++) {
+        if (!p.alive) break;
+        q = players[j];
+        if (!q.alive) continue;
+        dx = p.nx - q.nx; dy = p.ny - q.ny;
+        if (dx * dx + dy * dy < HEAD_D * HEAD_D) {
+          headOn(p, q, owner[((p.ny | 0) * N) + (p.nx | 0)] === i, owner[((q.ny | 0) * N) + (q.nx | 0)] === j);
+        }
+      }
+    }
+
+    // 3. read every trail hit before anything is written, then apply them (simultaneous cuts kill both)
+    for (i = 1; i <= MAXP; i++) {
+      p = players[i];
+      if (!p.alive) continue;
+      hitMask[i] = i === 1 && S.hold ? 0 : scanHits(p); any |= hitMask[i];     // ...and cuts nobody's line
+    }
+    if (any !== 0) {
+      for (i = 1; i <= MAXP; i++) {
+        m = hitMask[i];
+        if (m === 0) continue;
+        for (j = 1; j <= MAXP; j++) {
+          if ((m & (1 << j)) !== 0 && players[j].alive) kill(players[j], j === i ? C_SELF : C_CUT, i);
+        }
+      }
+    }
+
+    // 4. commit the moves: lay trail, close loops
+    for (i = 1; i <= MAXP; i++) {
+      p = players[i];
+      if (p.alive) advance(p);
+    }
+
+    p = players[1];
+    if (p.alive) { d = p.land / ARENA_CELLS * 100; if (d > S.peak) S.peak = d; }
+  }
+
+  /* Run once while the page loads: a few whole-arena captures on a blank world, so the flood fill is already
+     compiled by the browser before the first real loop closes (otherwise the first big capture can hitch). */
+  function warm() {
+    var r, g, p, resets = S.resets;
+    for (r = 0; r < 4; r++) {
+      reset(1, { empty: true });
+      setRect(1, 20, 20, 363, 22); setRect(1, 20, 361, 363, 363); setRect(1, 20, 20, 22, 363); setRect(1, 361, 20, 363, 170); setRect(1, 361, 200, 363, 363);
+      p = place(1, 362.5, 169.5, PI / 2, false);
+      for (g = 0; g < 120 && S.captures === 0 && p.alive; g++) step();
+    }
+    S.resets = resets;
+  }
+
+  /* ---------- derived values ---------- */
+  function seconds() { var t = (S.over ? S.overTick : S.tick) - players[1].spawnTick; return (t > 0 ? t : 0) * DT; }   // the player's time alive this run
+  function percent() { return players[1].land / ARENA_CELLS * 100; }
+  /* The one score, for the player and for every rival alike, counted per life:
+       all land claimed this life (spawn patch + every loop, the whole map = LAND_PTS)  +  KILL_PTS per kill
+       +  1 per second alive  +  bonuses (streaks, revenge).
+     Land counts when it is claimed and is never taken back off the score, so every loop that gains land scores, also one
+     that wins back land a rival stole. Always a whole number, and it never goes down during a life. */
+  function scoreOf(id) {
+    var p = players[id], end = p.alive ? S.tick : p.deathTick;
+    if (end < p.spawnTick) end = p.spawnTick;
+    return Math.round(p.claimed * LAND_PTS / ARENA_CELLS) + p.kills * KILL_PTS + Math.floor((end - p.spawnTick) * DT) + p.bonus;
+  }
+  function score() { return scoreOf(1); }
+  function comboLeft() { return S.combo > 0 && players[1].alive ? 1 - (S.tick - S.lastCapTick) / COMBO_TICKS : 0; }
+
+  /* ---------- helpers used by the test-suite to build states by hand ---------- */
+  function setRect(id, x0, y0, x1, y1) {
+    var p = players[id];
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+      var c = y * N + x, o = owner[c];
+      if (arena[c] === 0 || o === id) continue;
+      if (o !== 0) { players[o].land--; players[o].rev = ++revC; }
+      owner[c] = id;
+      if (id !== 0) {
+        p.land++; p.claimed++;
+        if (x < p.lx0) p.lx0 = x; if (x > p.lx1) p.lx1 = x; if (y < p.ly0) p.ly0 = y; if (y > p.ly1) p.ly1 = y;
+      }
+    }
+    if (id !== 0) p.rev = ++revC;
+    touch(x0, y0, x1, y1);
+  }
+  function setDisc(id, cx, cy, r) { claimDisc(players[id], cx, cy, r); }
+  function place(id, x, y, ang, ai) {
+    var p = players[id];
+    clearTrail(p);
+    if (id === 1) S.hold = false;                       // a hand-placed player is not waiting for a first steer
+    p.alive = true; p.active = true; p.x = x; p.y = y; p.nx = x; p.ny = y; p.ang = wrap(ang); p.want = p.ang; p.steer = false;
+    p.ai = !!ai; p.speed = BASE_SPEED * S.spd; p.spawnTick = S.tick;
+    p.mode = M_HOME; p.modeUntil = S.tick; p.react = -1; p.wanderAt = 0; p.homeAt = 0; p.tgAt = 0; p.blocked = false;
+    return p;
+  }
+
+  return {
+    N: N, CELLS: CELLS, ARENA_CELLS: ARENA_CELLS, MAXP: MAXP, DT: DT, U: U, BASE_SPEED: BASE_SPEED, TURN: TURN,
+    R_CUT: R_CUT, R_SELF: R_SELF, SELF_SKIP: SELF_SKIP, HEAD_D: HEAD_D, WALL_PAD: WALL_PAD, SPAWN_R: SPAWN_R,
+    CX: CX, CY: CY, HALF: HALF, RC: RC, THINK: THINK, FADE_TICKS: FADE_TICKS, WAVE_TICKS: WAVE_TICKS,
+    owner: owner, trail: trail, tidx: tidx, arena: arena, claimTick: claimTick,
+    evType: evType, evA: evA, evB: evB, evX: evX, evY: evY,
+    EV_CAPTURE: EV_CAPTURE, EV_KILL: EV_KILL, EV_DEATH: EV_DEATH, EV_SPAWN: EV_SPAWN, EV_DECAY: EV_DECAY, EV_REVENGE: EV_REVENGE,
+    CHAOS_SPEED: CHAOS_SPEED, COMBO_TICKS: COMBO_TICKS, LAND_PTS: LAND_PTS, KILL_PTS: KILL_PTS, COMBO_PTS: COMBO_PTS, REVENGE_BONUS: REVENGE_BONUS,
+    comboLeft: comboLeft, findTarget: findTarget, warm: warm,
+    players: players, S: S, cfg: cfg, TIERS: TIERS,
+    reset: reset, step: step, setSteer: setSteer, rnd: rnd, rint: rint, wrap: wrap, sdf: sdf,
+    seconds: seconds, percent: percent, score: score, scoreOf: scoreOf,
+    capture: capture, kill: kill, findSpawn: findSpawn, spawnAt: spawnAt, decay: decay,
+    setRect: setRect, setDisc: setDisc, place: place, botThink: botThink, plan: plan, simPlan: simPlan,
+    findHome: findHome, scanHits: scanHits, advance: advance, findTarget: findTarget, GRACE_T: GRACE_T, GRACE_GAP: GRACE_GAP
+  };
+})();
+
+/* =====================================================================
+ * GAME SHELL: rendering, input, screens, storage
+ *
+ * Rendering: each player's land is turned into smooth outlines (boundary
+ * tracing on the raster + smoothing) and kept as a cached shape, rebuilt
+ * only when that player's land changed. The static world (ground pattern,
+ * arena, every territory with shadow, lip, gradient and rim light) is
+ * painted into an off-screen layer a little larger than the screen at full
+ * device resolution; a frame is one blit of that layer plus the moving
+ * things (trails, heads, particles). The layer is repainted only where land
+ * changed. Scrolling is spread over frames so no single frame carries all of
+ * it: well before the view reaches the edge of the layer the picture is
+ * shifted (one copy), and the strips this uncovers are painted one per frame
+ * after that, always before the view can get to them.
+ * ===================================================================== */
+var N = Sim.N, MAXP = Sim.MAXP, S = Sim.S, P = Sim.players, CELLS = Sim.CELLS;
+var HUD_CSS = 215;                                   // the play HUD's height from the top of the screen, CSS px (inset + score + 3 feed lines)
+var STEP_MS = 1000 / 60, ANCHOR_Y = 0.55, VIEW_CELLS = 62, NPART = 160, STORE_KEY = 'inkreef.v2';
+var HOLD = Infinity;                                   // queued input marker: keep the current heading
+var DEAD_ZONE = 8, STICK_R = 46, CAM_PAD = 14, HEAD_VR = 1.75, MAX_DPR = 4;
+var RES_STEPS = [1, 0.8, 0.64, 0.5];
+// who is who: index = look (1 is the player). Sweet-shop names, one per colour.
+var NAMES = ['', 'You', 'Pistachio', 'Mochi', 'Biscotti', 'Truffle', 'Praline', 'Macaron', 'Churro', 'Waffle', 'Nougat', 'Sorbet', 'Cannoli',
+             'Brioche', 'Fudge', 'Tiramisu', 'Crumpet', 'Pretzel', 'Baklava', 'Sundae', 'Toffee', 'Marzipan', 'Strudel', 'Crumble'];
+var HERO = 'MunchMunch';
+var ZOOMS = [1, 1.17, 1.34, 1.5], ZOOM_AT = [10, 20, 30], ZOOM_SECS = 1.3;
+var FEED_MS = 2800, BOARD_MS = 300, RANK_FROM = 1200, RIPPLE_TICKS = 18, RIP_N = 3, GRAIN = 384;
+var PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+
+function $(id) { return document.getElementById(id); }
+var canvas = $('c'), hudEl = $('hud'), hudScore = $('hudScore');
+var startOv = $('startOv'), overOv = $('overOv'), pauseOv = $('pauseOv'), rotateOv = $('rotateOv');
+var comboEl = $('combo'), hintEl = $('hint');
+var feedEl = [$('feed0'), $('feed1'), $('feed2')], lbEl = [], lbRankEl = [], lbName = [], lbScoreEl = [], lbSym = [];
+(function () {
+  for (var i = 0; i < 6; i++) { var el = $('lb' + i); lbEl.push(el); lbRankEl.push(el.children[0]); lbSym.push(el.children[1]); lbName.push(el.children[2]); lbScoreEl.push(el.children[3]); }
+})();
+var ctx = null, layer = null, lctx = null;
+try { ctx = canvas.getContext('2d', { alpha: false }); } catch (e1) { ctx = null; }
+if (!ctx) { try { ctx = canvas.getContext('2d'); } catch (e2) { ctx = null; } }
+var HAS_P2D = false;
+try { HAS_P2D = typeof window.Path2D === 'function' && !!(new window.Path2D()); } catch (e3) { HAS_P2D = false; }
+function makeCanvas(w, h, opaque) {
+  try {
+    var cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    var c2 = cv.getContext('2d', opaque ? { alpha: false } : undefined);
+    if (!c2) return null;
+    return { cv: cv, c: c2 };
+  } catch (e) { return null; }
+}
+
+/* ---------- colours ----------
+   Light (default): cream ground, saturated land, and a darker edge of the same hue round every territory.
+   Dark: warm charcoal ground, deep saturated land with a light edge, light glowing lines.
+   Eight hues, optimised for normal, red-blind and green-blind vision; colour is never the only cue, because
+   every player also wears his own symbol (on the head, in the leaderboard and in the kill feed). */
+function hexMix(a, b, t) {
+  var r = '#', i, x, y, v, s;
+  for (i = 0; i < 3; i++) {
+    x = parseInt(a.substr(1 + i * 2, 2), 16); y = parseInt(b.substr(1 + i * 2, 2), 16);
+    v = Math.round(x + (y - x) * t); s = v.toString(16);
+    r += (s.length < 2 ? '0' : '') + s;
+  }
+  return r;
+}
+var COL_GROUND = '#FBF6EC', COL_OUT = '#D6E4EC', COL_FOAM = '#EAF2F6', COL_RIM = '#8FAABC',
+    COL_RIM_HI = '#F4F9FB', COL_SHADOW = '#7A6A55', COL_INK = '#2E3440', COL_WHITE = '#FFFFFF', COL_NIGHT = '#201E1B', COL_PALE = '#ECE6DC',
+    COL_CASE = '#FFFFFF', COL_RIMLINE = '#2E3440', COL_SYM = '#FFFFFF', COL_SYM_OUT = '#2E3440';
+// the palette, in this order: red, orange, yellow, green/mint, teal, blue, violet/lavender, pink
+var PAL_NAMES = ['red', 'orange', 'yellow', 'mint', 'teal', 'blue', 'violet', 'pink'];
+var PAL_LIGHT_FILL = ['#FB607B', '#FF9B5A', '#FDC000', '#2DE69C', '#25BEBD', '#1B92E0', '#C7B8FC', '#EC1E80'];
+var PAL_LIGHT_EDGE = ['#B1003F', '#A35C00', '#5C4A00', '#005D3B', '#008181', '#0064A0', '#8632FF', '#D1006E'];
+var PAL_DARK_FILL = ['#D30042', '#C15F00', '#B29500', '#00713A', '#008270', '#229AFF', '#A800ED', '#FF5799'];
+var PAL_DARK_EDGE = ['#FF959C', '#FFB485', '#FAD200', '#9AFFB9', '#00DEC0', '#8EC6FF', '#EFDCFF', '#FFD9E3'];
+var NPAL = 8;
+// look -> hue. Look 1 is the player (mint).
+var LOOK_HUE = [3, 1, 6, 5, 7, 2, 0, 4];
+function hueOfLook(look) { return LOOK_HUE[(look - 1) % NPAL]; }
+var COL_FILL = [], COL_DEEP = [], COL_LIP = [], COL_HI = [], COL_BODY = [], COL_EDGE = [], COL_GLOW = [];
+var slotHue = new Int8Array(24), hueUsed = new Uint8Array(NPAL);
+var COLS = { fill: COL_FILL, deep: COL_DEEP, edge: COL_EDGE, lip: COL_LIP, glow: COL_GLOW, ground: COL_GROUND, out: COL_OUT, rim: COL_RIM, dark: false,
+             text: COL_INK, lightFill: PAL_LIGHT_FILL, lightEdge: PAL_LIGHT_EDGE, darkFill: PAL_DARK_FILL, darkEdge: PAL_DARK_EDGE,
+             lookHue: LOOK_HUE, hueOfLook: hueOfLook, slotHue: slotHue, hueNames: PAL_NAMES, trailCase: COL_CASE };
+
+/* ---------- player symbols ----------
+   One per look, so no two players ever share one; the player's is the star. Each is a few primitives in a
+   -1..1 box:  ['p', x, y, ...] filled polygon, ['c', cx, cy, r] disc, ['r', cx, cy, r, w] ring, ['o', w, x, y, ...] outlined polygon.
+   The same data paints the head sprites (once, when sprites are built) and makes the little SVGs of the HUD. */
+function symStar(n, ro, ri) {
+  var a = ['p'], i, t, r;
+  for (i = 0; i < 2 * n; i++) { t = -1.5708 + i * 3.14159265 / n; r = i & 1 ? ri : ro; a.push(Math.round(Math.cos(t) * r * 1000) / 1000, Math.round(Math.sin(t) * r * 1000) / 1000); }
+  return a;
+}
+function symDome() {
+  var a = ['p'], i, t;
+  for (i = 0; i <= 10; i++) { t = 3.14159265 + i * 3.14159265 / 10; a.push(Math.round(Math.cos(t) * 900) / 1000, Math.round((0.45 + Math.sin(t) * 0.9) * 1000) / 1000); }
+  return a;
+}
+var SYM_NAMES = ['', 'star', 'dot', 'ring', 'triangle', 'square', 'diamond', 'heart', 'plus', 'cross', 'down triangle', 'bar', 'two dots',
+                 'chevron', 'equals', 'bullseye', 'bow tie', 'three dots', 'pillar', 'dome', 'tee', 'down chevron', 'four dots', 'frame'];
+var SYMS = [
+  [],
+  [symStar(5, 1, 0.46)],
+  [['c', 0, 0, 0.7]],
+  [['r', 0, 0, 0.62, 0.38]],
+  [['p', 0, -0.85, 0.92, 0.7, -0.92, 0.7]],
+  [['p', -0.72, -0.72, 0.72, -0.72, 0.72, 0.72, -0.72, 0.72]],
+  [['p', 0, -0.98, 0.8, 0, 0, 0.98, -0.8, 0]],
+  [['c', -0.42, -0.3, 0.46], ['c', 0.42, -0.3, 0.46], ['p', -0.84, -0.1, 0, -0.3, 0.84, -0.1, 0, 0.92]],
+  [['p', -0.28, -0.9, 0.28, -0.9, 0.28, -0.28, 0.9, -0.28, 0.9, 0.28, 0.28, 0.28, 0.28, 0.9, -0.28, 0.9, -0.28, 0.28, -0.9, 0.28, -0.9, -0.28, -0.28, -0.28]],
+  [['p', 0, -0.36, 0.5, -0.86, 0.86, -0.5, 0.36, 0, 0.86, 0.5, 0.5, 0.86, 0, 0.36, -0.5, 0.86, -0.86, 0.5, -0.36, 0, -0.86, -0.5, -0.5, -0.86]],
+  [['p', 0, 0.85, 0.92, -0.7, -0.92, -0.7]],
+  [['p', -0.92, -0.32, 0.92, -0.32, 0.92, 0.32, -0.92, 0.32]],
+  [['c', -0.5, 0, 0.42], ['c', 0.5, 0, 0.42]],
+  [['p', 0, -0.8, 0.95, 0.4, 0.6, 0.8, 0, 0, -0.6, 0.8, -0.95, 0.4]],
+  [['p', -0.88, -0.68, 0.88, -0.68, 0.88, -0.2, -0.88, -0.2], ['p', -0.88, 0.2, 0.88, 0.2, 0.88, 0.68, -0.88, 0.68]],
+  [['r', 0, 0, 0.74, 0.26], ['c', 0, 0, 0.3]],
+  [['p', -0.88, -0.76, 0, -0.14, 0.88, -0.76, 0.88, 0.76, 0, 0.14, -0.88, 0.76]],
+  [['c', 0, -0.5, 0.37], ['c', -0.52, 0.42, 0.37], ['c', 0.52, 0.42, 0.37]],
+  [['p', -0.32, -0.92, 0.32, -0.92, 0.32, 0.92, -0.32, 0.92]],
+  [symDome()],
+  [['p', -0.88, -0.82, 0.88, -0.82, 0.88, -0.3, 0.29, -0.3, 0.29, 0.88, -0.29, 0.88, -0.29, -0.3, -0.88, -0.3]],
+  [['p', 0, 0.8, 0.95, -0.4, 0.6, -0.8, 0, 0, -0.6, -0.8, -0.95, -0.4]],
+  [['c', -0.46, -0.46, 0.34], ['c', 0.46, -0.46, 0.34], ['c', -0.46, 0.46, 0.34], ['c', 0.46, 0.46, 0.34]],
+  [['o', 0.36, -0.64, -0.64, 0.64, -0.64, 0.64, 0.64, -0.64, 0.64]]
+];
+function symPoly(c, q, from, cx, cy, h) {
+  c.beginPath(); c.moveTo(cx + q[from] * h, cy + q[from + 1] * h);
+  for (var j = from + 2; j < q.length; j += 2) c.lineTo(cx + q[j] * h, cy + q[j + 1] * h);
+  c.closePath();
+}
+/* Paints symbol k centred on (cx, cy), half-size h: first a casing of width ow in colour out, then the shape in col. */
+function symPaint(c, k, cx, cy, h, col, out, ow) {
+  var sy = SYMS[k], pass, i, q, t;
+  if (!sy) return;
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  for (pass = ow > 0 ? 0 : 1; pass < 2; pass++) {
+    c.fillStyle = pass ? col : out; c.strokeStyle = pass ? col : out;
+    for (i = 0; i < sy.length; i++) {
+      q = sy[i]; t = q[0];
+      if (t === 'p') {
+        symPoly(c, q, 1, cx, cy, h);
+        if (pass) c.fill(); else { c.lineWidth = 2 * ow; c.stroke(); }
+      } else if (t === 'c') {
+        c.beginPath(); c.arc(cx + q[1] * h, cy + q[2] * h, q[3] * h + (pass ? 0 : ow), 0, 6.2832); c.fill();
+      } else if (t === 'r') {
+        c.lineWidth = q[4] * h + (pass ? 0 : 2 * ow); c.beginPath(); c.arc(cx + q[1] * h, cy + q[2] * h, q[3] * h, 0, 6.2832); c.stroke();
+      } else {
+        c.lineWidth = q[1] * h + (pass ? 0 : 2 * ow); symPoly(c, q, 2, cx, cy, h); c.stroke();
+      }
+    }
+  }
+}
+/* The HUD copies: one little SVG element per look, built once from the same data with DOM calls; holders get a clone. */
+var SYM_NODE = [null];
+function symAttr(el, a) { for (var k in a) if (Object.prototype.hasOwnProperty.call(a, k)) el.setAttribute(k, String(a[k])); return el; }
+function symNode(k, ns) {
+  var sy = SYMS[k], svg = symAttr(document.createElementNS(ns, 'svg'), { viewBox: '-1.1 -1.1 2.2 2.2', fill: 'currentColor', 'aria-hidden': 'true' }), i, q, j, d, from, el;
+  svg.setAttribute('data-sym', SYM_NAMES[k]);
+  for (i = 0; i < sy.length; i++) {
+    q = sy[i];
+    if (q[0] === 'c') el = symAttr(document.createElementNS(ns, 'circle'), { cx: q[1], cy: q[2], r: q[3] });
+    else if (q[0] === 'r') el = symAttr(document.createElementNS(ns, 'circle'), { cx: q[1], cy: q[2], r: q[3], fill: 'none', stroke: 'currentColor', 'stroke-width': q[4] });
+    else {
+      from = q[0] === 'p' ? 1 : 2; d = 'M';
+      for (j = from; j < q.length; j += 2) d += (j > from ? 'L' : '') + q[j] + ' ' + q[j + 1];
+      el = symAttr(document.createElementNS(ns, 'path'), { d: d + 'Z' });
+      if (q[0] === 'o') symAttr(el, { fill: 'none', stroke: 'currentColor', 'stroke-width': q[1], 'stroke-linejoin': 'round' });
+    }
+    svg.appendChild(el);
+  }
+  return svg;
+}
+function buildSymNodes() {
+  var seed = document.getElementById('symNs'), ns = seed && seed.namespaceURI, i;
+  if (!ns || !document.createElementNS) return;
+  for (i = 1; i < SYMS.length; i++) { try { SYM_NODE[i] = symNode(i, ns); } catch (e) { SYM_NODE[i] = null; } }
+}
+/* Puts the symbol of a look, in a colour, into one of the small HUD holders; touches the DOM only when it changes. */
+function setSym(el, look, col) {
+  var key = look > 0 && SYM_NODE[look] ? look + col : '';
+  if (!el || el._k === key) return;
+  el._k = key;
+  while (el.firstChild) el.removeChild(el.firstChild);
+  if (key !== '') { el.style.color = col; el.appendChild(SYM_NODE[look].cloneNode(true)); }
+}
+/* The colour that stands for a slot in text: its edge colour (dark on cream, light on charcoal; at least 4.3:1 on the ground). */
+function slotInk(i) { return COL_EDGE[i]; }
+
+/* ---------- persistent store (one key) ----------
+   Per mode: best score, best rank (1 is the top; 0 = none yet), longest run, most kills, longest streak. STORE_V marks the
+   layout. An older save keeps its settings, its difficulty history and the bests that still mean the same (time, kills,
+   streak); its score best is dropped because a kill is worth more now, and everything else in it (land shares, stars,
+   goals, looks) is simply not carried over. The save is rewritten at once, so the old fields are gone from the phone. */
+var STORE_V = 4;
+function newRec() { return { bestScore: 0, bestRank: 0, bestTime: 0, bestKills: 0, bestCombo: 0 }; }
+var REC_KEYS = ['bestScore', 'bestRank', 'bestTime', 'bestKills', 'bestCombo'], REC_MAX = [1e9, MAXP, 1e7, 1e6, 1e6];
+var store = {
+  v: STORE_V,
+  bestScore: 0, bestRank: 0, bestTime: 0, bestKills: 0, bestCombo: 0,         // Normal mode records
+  chaos: newRec(),                                                            // Chaos mode records
+  muted: false, sound: true, dark: false, mode: 0,
+  skill: [0.35, 0.35], hist: [[], []], rev: 0
+};
+function recOf(mode) { return mode === 1 ? store.chaos : store; }
+function okNum(v, lo, hi) { return typeof v === 'number' && isFinite(v) && v >= lo && v <= hi; }
+function loadRec(dst, o, old) {
+  if (!o || typeof o !== 'object') return;
+  for (var i = old ? 2 : 0; i < REC_KEYS.length; i++) {
+    if (okNum(o[REC_KEYS[i]], 0, REC_MAX[i])) dst[REC_KEYS[i]] = i === 2 ? o[REC_KEYS[i]] : Math.floor(o[REC_KEYS[i]]);
+  }
+}
+function loadStore() {
+  try {
+    var raw = window.localStorage.getItem(STORE_KEY), i, j, a, old;
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return;
+    old = o.v !== STORE_V;
+    loadRec(store, o, old); loadRec(store.chaos, o.chaos, old);
+    store.muted = o.muted === true; store.sound = o.sound !== false; store.dark = o.dark === true; store.mode = o.mode === 1 ? 1 : 0;
+    if (o.skill && okNum(o.skill[0], 0, 1) && okNum(o.skill[1], 0, 1)) { store.skill[0] = clampSkill(o.skill[0]); store.skill[1] = clampSkill(o.skill[1]); }
+    if (o.hist && o.hist.length === 2) for (i = 0; i < 2; i++) {
+      a = o.hist[i];
+      if (a && typeof a.length === 'number') for (j = Math.max(0, a.length - 10); j < a.length; j++) store.hist[i].push(a[j] === 1 ? 1 : 0);
+    }
+    if (okNum(o.rev, 2, MAXP)) store.rev = Math.floor(o.rev);
+    if (old) saveStore();
+  } catch (e) { /* storage unavailable or damaged: play without it */ }
+}
+function saveStore() {
+  try { window.localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* ignore */ }
+}
+function clampSkill(v) { return v < 0.1 ? 0.1 : (v > 0.9 ? 0.9 : v); }
+
+/* ---------- quiet difficulty: the last ten runs steer how hard the next one is (never shown) ---------- */
+function updateSkill(mode, good) {
+  var h = store.hist[mode], i, n = 0;
+  h.push(good ? 1 : 0);
+  while (h.length > 10) h.shift();
+  if (h.length < 3) return store.skill[mode];
+  for (i = 0; i < h.length; i++) n += h[i];
+  n /= h.length;
+  // a good run may tighten it, a bad run may only ease it: losing never makes the next run harder (before, one loss after
+  // a long good streak still read as "over 80 % good" and tightened). Three bad runs in a row always ease.
+  var three = h.length >= 3 && h[h.length - 1] + h[h.length - 2] + h[h.length - 3] === 0;
+  if (good && n > 0.8) store.skill[mode] += 0.05;
+  else if (!good && (n < 0.6 || three)) store.skill[mode] -= 0.07;                        // eases faster than it tightens
+  store.skill[mode] = clampSkill(store.skill[mode]);
+  return store.skill[mode];
+}
+
+/* ---------- game shell state ---------- */
+var G = {
+  state: 'menu',            // menu | playing | dying | over
+  paused: false, acc: 0, lastNow: -1, timeScale: 1, dyingMs: 0, overAt: 0,
+  w: 0, h: 0, seenW: -1, seenH: -1, seenDpr: -1, scale: 1, bw: 1, bh: 1, ppc: 16, ppcBase: 16, vw: 60, vh: 120,
+  resLevel: 0, lowRes: false, displayHz: 0,
+  camX: N / 2, camY: N / 2, shake: 0, frames: 0, renders: 0,
+  touchId: null, ox: 0, oy: 0, jx: 0, jy: 0, stick: false,
+  pendN: 0, pendTick: new Int32Array(16), pendAng: new Float64Array(16),
+  hudAt: -1e9, sScore: '', punch: false, hintOn: false,
+  perfSum: 0, perfN: 0, perfStart: -1, perfIv: 0, bestIv: 1e9, slowWins: 0,
+  trial: 0, trialFrom: 0, trialIv: 0, trialAvg: 0, adaptOff: false,
+  nextSeed: null, rafId: 0, lastSeed: 0,
+  // layer cache
+  lw: 0, lh: 0, marg: 0, lox: 0, loy: 0, layerOK: false, layerFull: true, resizes: 0,
+  dx0: 1e9, dy0: 1e9, dx1: -1e9, dy1: -1e9,
+  rebuilds: 0, tracePts: 0, layerFulls: 0, layerPatches: 0, layerScrolls: 0, layerStrips: 0, stripsForced: 0, gradCtx: null,
+  guard: 0, stripN: 0, strips: new Int32Array(8),          // layer strips uncovered by the last scroll and not painted yet (x0, y0, x1, y1 each)
+  // camera zoom: zoomLvl indexes ZOOMS; zoomK is how much the cached layer is magnified while a zoom-out eases in (1 = settled)
+  zoomLvl: 0, zoomK: 1, zoomFrom: 1, zoomT: 1, zoomFulls: 0, zoomPending: false,
+  // run feedback
+  feedDirty: false, symDirty: false, boardAt: -1e9, sqTick: 0, ripples: 0,
+  // rank by score among the living: now, and the best one held once the run is RANK_FROM ticks old (before that everyone is level)
+  lastRank: 0, lastOf: 0, bestRank: 0, bestOf: 0, newBest: false, pbBase: 0
+};
+
+var px = new Float32Array(NPART), py = new Float32Array(NPART), pvx = new Float32Array(NPART), pvy = new Float32Array(NPART),
+    plife = new Float32Array(NPART), pmax = new Float32Array(NPART), psize = new Float32Array(NPART), pcol = new Uint8Array(NPART), pnext = 0;
+var urs = 12345;
+function urnd() { urs = (Math.imul(urs, 1664525) + 1013904223) | 0; return (urs >>> 0) / 4294967296; }
+function perfNow() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+
+function vibrate(pattern) {
+  if (store.muted) return;
+  try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch (e) { /* optional */ }
+}
+function fmtTime(sec) {
+  sec = Math.floor(sec); if (!(sec >= 0)) sec = 0;
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+function show(el, on) { if (on) el.classList.add('show'); else el.classList.remove('show'); }
+function setText(el, s) { if (el.textContent !== s) el.textContent = s; }
+function setCls(el, cls, on) { if (on) el.classList.add(cls); else el.classList.remove(cls); }
+
+/* Per-slot colours for this run: slot -> look -> palette, in the current theme. */
+function applyPalette() {
+  var dark = store.dark, ph = hueOfLook(1), i, h, k, used = 1, f, e;
+  var FILL = dark ? PAL_DARK_FILL : PAL_LIGHT_FILL, EDGE = dark ? PAL_DARK_EDGE : PAL_LIGHT_EDGE;
+  COL_GROUND = dark ? COL_NIGHT : '#FBF6EC'; COL_OUT = dark ? '#151311' : '#D6E4EC'; COL_FOAM = dark ? '#2C2925' : '#EAF2F6';
+  COL_RIM = dark ? '#6E665B' : '#8FAABC'; COL_RIM_HI = dark ? '#A69D8F' : '#F4F9FB'; COL_SHADOW = dark ? '#12100E' : '#7A6A55';
+  COL_CASE = dark ? COL_NIGHT : COL_WHITE; COL_RIMLINE = dark ? COL_PALE : COL_INK; COL_SYM = dark ? COL_PALE : COL_WHITE; COL_SYM_OUT = dark ? COL_NIGHT : COL_INK;
+  // hues: the player's mint first; then every rival takes the hue of its look, or the next free one. No rival
+  // ever wears the player's hue, and the first seven rival slots (all of Normal mode) are all different.
+  for (k = 0; k < NPAL; k++) hueUsed[k] = 0;
+  hueUsed[ph] = 1; slotHue[0] = ph; slotHue[1] = ph;
+  for (i = 2; i <= MAXP; i++) {
+    h = hueOfLook(P[i].look);
+    if (used >= NPAL) { for (k = 0; k < NPAL; k++) hueUsed[k] = 0; hueUsed[ph] = 1; used = 1; }
+    while (hueUsed[h] !== 0) h = (h + 1) % NPAL;
+    hueUsed[h] = 1; used++; slotHue[i] = h;
+  }
+  for (i = 0; i <= MAXP; i++) {
+    f = FILL[slotHue[i]]; e = EDGE[slotHue[i]];
+    COL_FILL[i] = f; COL_EDGE[i] = e; COL_DEEP[i] = e; COL_GLOW[i] = e;
+    if (!dark) { COL_LIP[i] = hexMix(f, e, 0.62); COL_HI[i] = hexMix(f, '#FFFFFF', 0.62); COL_BODY[i] = hexMix(f, e, 0.3); }
+    else { COL_LIP[i] = hexMix(f, COL_NIGHT, 0.5); COL_HI[i] = hexMix(f, e, 0.6); COL_BODY[i] = hexMix(f, COL_NIGHT, 0.28); }
+  }
+  COLS.ground = COL_GROUND; COLS.out = COL_OUT; COLS.rim = COL_RIM; COLS.dark = dark; COLS.text = dark ? COL_PALE : COL_INK; COLS.trailCase = COL_CASE; COLS.trailRim = COL_RIMLINE; COLS.trailRimA = dark ? 0.75 : 0.85;
+  G.symDirty = true;
+}
+function applyTheme() {
+  setCls(document.body, 'dark', store.dark);
+  try { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', store.dark ? '#201E1B' : '#FBF6EC'); } catch (e) { /* cosmetic */ }
+  applyPalette();
+  stopRipples();
+  buildAssets();
+}
+
+/* ---------- sound: synthesized with WebAudio, no files ----------
+   Built on the first tap. A fixed set of nodes is made once (three oscillator voices and one looping noise
+   source, all silent until used); every sound is just a few scheduled parameter changes, so nothing is
+   ever allocated or left behind while playing. */
+var AU = { ctx: null, ok: false, tried: false, master: null, vo: [], vg: [], nf: null, ng: null, trailOn: false, trailAt: -1e9, plays: 0 };
+function quiet(q) { try { if (q && q.catch) q.catch(function () {}); } catch (e) { /* ignore */ } }
+function audioInit() {
+  if (AU.tried) return;
+  AU.tried = true;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext, c, i, o, g, buf, data, src, types = ['triangle', 'sine', 'square'];
+    if (typeof AC !== 'function') return;
+    c = new AC();
+    AU.master = c.createGain(); AU.master.gain.value = 0.25; AU.master.connect(c.destination);
+    for (i = 0; i < 3; i++) {
+      o = c.createOscillator(); g = c.createGain();
+      o.type = types[i]; o.frequency.value = 220; g.gain.value = 0;
+      o.connect(g); g.connect(AU.master); o.start();
+      AU.vo.push(o); AU.vg.push(g);
+    }
+    buf = c.createBuffer(1, Math.floor(c.sampleRate * 0.5), c.sampleRate); data = buf.getChannelData(0);
+    for (i = 0; i < data.length; i++) data[i] = urnd() * 2 - 1;
+    src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+    AU.nf = c.createBiquadFilter(); AU.nf.type = 'bandpass'; AU.nf.frequency.value = 1200; AU.nf.Q.value = 0.9;
+    AU.ng = c.createGain(); AU.ng.gain.value = 0;
+    src.connect(AU.nf); AU.nf.connect(AU.ng); AU.ng.connect(AU.master); src.start();
+    AU.ctx = c; AU.ok = true;
+    audioSync();
+  } catch (e) { AU.ok = false; AU.ctx = null; }
+}
+/* The context only runs while the page is visible and sound is on. */
+function audioSync() {
+  if (!AU.ok) return;
+  try {
+    var want = store.sound && !document.hidden;
+    // the line-out tone is cut here too: while the page is hidden no frame runs to fade it, and a suspended
+    // context keeps the level it had, so without this it would hum on the pause screen after coming back
+    trailCut();
+    if (want && AU.ctx.state !== 'running') quiet(AU.ctx.resume());
+    else if (!want && AU.ctx.state === 'running') quiet(AU.ctx.suspend());
+  } catch (e) { /* ignore */ }
+}
+function trailCut() {
+  AU.trailOn = false; AU.trailAt = -1e9;
+  try {
+    var t = AU.ctx.currentTime, g = AU.vg[1].gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(0, t);
+  } catch (e) { /* ignore */ }
+}
+function tone(v, f0, f1, dur, vol, delay) {
+  if (!AU.ok || !store.sound) return;
+  try {
+    var t = AU.ctx.currentTime + (delay || 0), fr = AU.vo[v].frequency, g = AU.vg[v].gain;
+    fr.cancelScheduledValues(t); fr.setValueAtTime(f0, t);
+    if (f1 !== f0) fr.exponentialRampToValueAtTime(f1, t + dur);
+    g.cancelScheduledValues(t); g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(vol, t + 0.008);
+    g.exponentialRampToValueAtTime(0.0001, t + dur); g.setValueAtTime(0, t + dur + 0.004);
+    AU.plays++;
+  } catch (e) { /* ignore */ }
+}
+function hiss(freq, dur, vol, delay) {
+  if (!AU.ok || !store.sound) return;
+  try {
+    var t = AU.ctx.currentTime + (delay || 0), g = AU.ng.gain;
+    AU.nf.frequency.setValueAtTime(freq, t);
+    g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(vol, t + 0.006);
+    g.exponentialRampToValueAtTime(0.0001, t + dur); g.setValueAtTime(0, t + dur + 0.004);
+    AU.plays++;
+  } catch (e) { /* ignore */ }
+}
+function popFreq(combo) { var k = combo < 1 ? 0 : (combo > 9 ? 8 : combo - 1); return 392 * Math.pow(2, PENTA[k] / 12); }
+function sndPop(combo) { var f = popFreq(combo); tone(0, f, f * 1.5, 0.1, 0.5, 0); }
+function sndCrunch() { hiss(900, 0.05, 0.9, 0); hiss(1500, 0.04, 0.7, 0.06); hiss(650, 0.08, 0.8, 0.11); tone(2, 150, 60, 0.16, 0.16, 0); }
+function sndDeath() { try { if (AU.ok) AU.ng.gain.cancelScheduledValues(AU.ctx.currentTime); } catch (e) { /* ignore */ } tone(2, 330, 70, 0.34, 0.2, 0); hiss(500, 0.2, 0.5, 0); }
+function sndGood() { tone(0, 523, 523, 0.09, 0.4, 0); tone(0, 659, 659, 0.09, 0.4, 0.09); tone(0, 784, 1046, 0.2, 0.45, 0.18); }
+function trailFreq(len) { var k = len / 260; if (k > 1) k = 1; return 170 + 330 * k; }
+/* The line-out tone: quiet, rises as the line grows, fades the moment the head is home, dead or paused. */
+function audioTick(now) {
+  if (!AU.ok) return;
+  var h = P[1], on = store.sound && G.state === 'playing' && !G.paused && h.alive && h.trailLen > 0;
+  if (!on && !AU.trailOn) return;
+  if (on && now - AU.trailAt < 90) return;
+  AU.trailAt = now;
+  try {
+    var t = AU.ctx.currentTime;
+    if (on) {
+      AU.vo[1].frequency.setTargetAtTime(trailFreq(h.trailLen), t, 0.12);
+      AU.vg[1].gain.setTargetAtTime(0.11, t, 0.25);
+    } else AU.vg[1].gain.setTargetAtTime(0, t, 0.04);
+    AU.trailOn = on;
+  } catch (e) { AU.trailOn = false; }
+}
+
+/* ---------- kill feed, streak pop, leaderboard ---------- */
+var feedTxt = ['', '', ''], feedCls = ['', '', ''], feedEnd = [0, 0, 0], feedN = 0, feedA = [0, 0, 0], feedB = [0, 0, 0];
+/* "Mochi ate Biscotti", "Mochi ate you", "You ate Mochi  +100"; the revenge kill reads "Revenge on Mochi  +300". */
+var FEED_REV = 'Revenge on ';
+function feedText(killerLook, victimLook, revenge) {
+  if (killerLook !== 1) return NAMES[killerLook] + ' ate ' + (victimLook === 1 ? 'you' : NAMES[victimLook]);
+  return revenge ? FEED_REV + NAMES[victimLook] + '  +' + (Sim.KILL_PTS + Sim.REVENGE_BONUS) : 'You ate ' + NAMES[victimLook] + '  +' + Sim.KILL_PTS;
+}
+/* a and b are the slots of the eater and the eaten (0 or left out: a plain line without symbols) */
+function feedPush(text, cls, now, a, b) {
+  var i;
+  if (feedN === 3) {
+    for (i = 1; i < 3; i++) { feedTxt[i - 1] = feedTxt[i]; feedCls[i - 1] = feedCls[i]; feedEnd[i - 1] = feedEnd[i]; feedA[i - 1] = feedA[i]; feedB[i - 1] = feedB[i]; }
+    feedN = 2;
+  }
+  feedTxt[feedN] = text; feedCls[feedN] = cls; feedEnd[feedN] = now + FEED_MS; feedA[feedN] = a > 0 ? a : 0; feedB[feedN] = b > 0 ? b : 0; feedN++;
+  G.feedDirty = true;
+}
+function feedClear() { feedN = 0; G.feedDirty = true; }
+function feedTick(now) {
+  var i;
+  while (feedN > 0 && now >= feedEnd[0]) {
+    for (i = 1; i < feedN; i++) { feedTxt[i - 1] = feedTxt[i]; feedCls[i - 1] = feedCls[i]; feedEnd[i - 1] = feedEnd[i]; feedA[i - 1] = feedA[i]; feedB[i - 1] = feedB[i]; }
+    feedN--; G.feedDirty = true;
+  }
+  if (!G.feedDirty && !G.symDirty) return;
+  G.feedDirty = false; G.symDirty = false;
+  var el, t, cut, a, b;
+  for (i = 0; i < 3; i++) {
+    el = feedEl[i];
+    if (i < feedN) {
+      // "<symbol> Praline ate <symbol> Mochi": each name carries the symbol and the colour its player wears
+      t = feedTxt[i]; a = feedA[i]; b = feedB[i];
+      cut = b > 0 ? (t.indexOf(FEED_REV) === 0 ? FEED_REV.length : (a > 0 ? t.indexOf(' ate ') + 5 : 0)) : 0;
+      if (cut === FEED_REV.length && t.indexOf(FEED_REV) === 0) a = 0;
+      if (cut < 5) { cut = t.length; b = 0; }
+      setSym(el.children[0], a > 0 ? P[a].look : 0, a > 0 ? slotInk(a) : ''); setText(el.children[1], t.substr(0, cut));
+      setSym(el.children[2], b > 0 ? P[b].look : 0, b > 0 ? slotInk(b) : ''); setText(el.children[3], t.substr(cut));
+      el.className = 'fl on' + (feedCls[i] ? ' ' + feedCls[i] : '');
+    } else if (el.className !== 'fl') el.className = 'fl';
+  }
+}
+function replay(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;                                 // restarts the CSS animation
+  el.classList.add(cls);
+}
+function comboPop(n) { comboEl.textContent = 'x' + n; replay(comboEl, 'pop'); }
+function clearPops() { comboEl.classList.remove('pop'); hudScore.classList.remove('punch'); }
+/* Top five by score among the living; ties go to the player, then to the lower slot. Returns the player's rank (0 when dead)
+   and leaves the number of the living in lbOf. */
+var lbIds = new Int32Array(6), lbRanks = new Int32Array(6), lbN = 0, lbOf = 0, lbSc = new Int32Array(MAXP + 1);
+var lbStr = ['', '', '', '', '', ''], lbPs = ['', '', '', '', '', ''], lbRs = ['', '', '', '', '', ''], lbKey = new Int32Array(6);
+function rankBoard() {
+  var i, j, k, p, sc, rank = 0, h = P[1], hs;
+  lbN = 0; lbOf = 0;
+  for (i = 1; i <= MAXP; i++) lbSc[i] = P[i].alive ? Sim.scoreOf(i) : 0;
+  hs = lbSc[1];
+  for (i = 1; i <= MAXP; i++) {
+    p = P[i];
+    if (!p.alive) continue;
+    lbOf++;
+    sc = lbSc[i];
+    if (i !== 1 && h.alive && sc > hs) rank++;
+    j = lbN;
+    while (j > 0 && lbSc[lbIds[j - 1]] < sc) j--;
+    if (j >= 5) continue;
+    k = lbN < 5 ? lbN : 4;
+    for (; k > j; k--) lbIds[k] = lbIds[k - 1];
+    lbIds[j] = i;
+    if (lbN < 5) lbN++;
+  }
+  for (i = 0; i < lbN; i++) lbRanks[i] = i + 1;
+  if (!h.alive) return 0;
+  rank++;
+  for (i = 0; i < lbN; i++) if (lbIds[i] === 1) return rank;
+  lbIds[lbN] = 1; lbRanks[lbN] = rank; lbN++;            // not in the top five: his own line goes underneath
+  return rank;
+}
+function rankText(rank, of) { return rank > 0 ? '#' + rank + (of > 0 ? ' of ' + of : '') : '-'; }
+function updateBoard(now, force) {
+  if (!force && now - G.boardAt < BOARD_MS) return;
+  G.boardAt = now;
+  var rank = rankBoard(), i, id, s, key;
+  for (i = 0; i < 6; i++) {
+    if (i >= lbN) { if (lbKey[i] !== 0) { lbKey[i] = 0; lbEl[i].className = 'lb'; } continue; }
+    id = lbIds[i];
+    s = String(lbRanks[i]);
+    if (s !== lbRs[i]) { lbRs[i] = s; lbRankEl[i].textContent = s; }
+    s = NAMES[P[id].look];
+    if (s !== lbStr[i]) { lbStr[i] = s; lbName[i].textContent = s; }
+    setSym(lbSym[i], P[id].look, slotInk(id));
+    s = String(lbSc[id]);
+    if (s !== lbPs[i]) { lbPs[i] = s; lbScoreEl[i].textContent = s; }
+    key = 1 + (id === 1 ? 2 : 0) + (i === 5 ? 4 : 0);
+    if (key !== lbKey[i]) { lbKey[i] = key; lbEl[i].className = 'lb on' + (id === 1 ? ' me' : '') + (i === 5 ? ' sep' : ''); }
+  }
+  if (rank > 0) {
+    var age = S.tick - P[1].spawnTick;                 // ticks since the run's clock started (it waits for the first steer)
+    if (rank === 1 && G.lastRank > 1 && age > 300) feedPush('You lead!', 'me', now, 0, 0);
+    G.lastRank = rank; G.lastOf = lbOf;
+    if (age >= RANK_FROM && (G.bestRank === 0 || rank < G.bestRank)) { G.bestRank = rank; G.bestOf = lbOf; }
+  }
+}
+
+/* ---------- smooth territory outlines ----------
+   The boundary of a set of cells is followed crack by crack (inside kept on the right); the
+   midpoints of the cracks form a closed loop that is smoothed, thinned and emitted as
+   quadratic curves. Holes come out with the opposite winding, so a plain fill is correct. */
+var mk = new Uint8Array(CELLS), seenL = new Int32Array(CELLS), epoch = 0;
+var bx = new Float32Array(4096), by = new Float32Array(4096), sx2 = new Float32Array(4096), sy2 = new Float32Array(4096);
+var ex = new Float32Array(4096), ey = new Float32Array(4096), exN = 0, loopLen = new Int32Array(256), loopN = 0;
+function growLoopBufs() {
+  var n = bx.length * 2, a = new Float32Array(n), b = new Float32Array(n);
+  a.set(bx); b.set(by); bx = a; by = b; sx2 = new Float32Array(n); sy2 = new Float32Array(n);
+}
+function emitPt(x, y) {
+  if (exN >= ex.length) {
+    var a = new Float32Array(ex.length * 2), b = new Float32Array(ex.length * 2);
+    a.set(ex); b.set(ey); ex = a; ey = b;
+  }
+  ex[exN] = x; ey[exN] = y; exN++;
+}
+function traceLoop(x, y) {
+  var vx = x, vy = y + 1, d = 3, n = 0, limit = 4 * CELLS, al, ar, i, pass, passes, a, b, t;
+  do {
+    if (n >= bx.length) growLoopBufs();
+    if (d === 0) { bx[n] = vx + 0.5; by[n] = vy; vx++; al = (vy - 1) * N + vx; ar = vy * N + vx; }
+    else if (d === 1) { bx[n] = vx; by[n] = vy + 0.5; vy++; al = vy * N + vx; ar = vy * N + vx - 1; }
+    else if (d === 2) { bx[n] = vx - 0.5; by[n] = vy; vx--; al = vy * N + vx - 1; ar = (vy - 1) * N + vx - 1; }
+    else { bx[n] = vx; by[n] = vy - 0.5; vy--; seenL[vy * N + vx] = epoch; al = (vy - 1) * N + vx - 1; ar = (vy - 1) * N + vx; }
+    n++;
+    if (mk[ar] === 0) d = (d + 1) & 3; else if (mk[al] === 1) d = (d + 3) & 3;
+  } while (!(vx === x && vy === y + 1 && d === 3) && n < limit);
+  G.tracePts += n;
+  // smoothing: [1 2 1] / 4 around the closed loop
+  passes = n >= 24 ? 3 : (n >= 12 ? 1 : 0);
+  for (pass = 0; pass < passes; pass++) {
+    for (i = 0; i < n; i++) {
+      a = i === 0 ? n - 1 : i - 1; b = i === n - 1 ? 0 : i + 1;
+      sx2[i] = (bx[a] + 2 * bx[i] + bx[b]) * 0.25; sy2[i] = (by[a] + 2 * by[i] + by[b]) * 0.25;
+    }
+    t = bx; bx = sx2; sx2 = t; t = by; by = sy2; sy2 = t;
+  }
+  // thinning: keep a point when the outline has turned enough since the last kept one, or after 6 points
+  var start = exN, turn = 0, since = 0, ux, uy, wx, wy, la, lb, cr;
+  for (i = 0; i < n; i++) {
+    a = i === 0 ? n - 1 : i - 1; b = i === n - 1 ? 0 : i + 1;
+    ux = bx[i] - bx[a]; uy = by[i] - by[a]; wx = bx[b] - bx[i]; wy = by[b] - by[i];
+    la = ux * ux + uy * uy; lb = wx * wx + wy * wy;
+    cr = (la > 1e-12 && lb > 1e-12) ? (ux * wy - uy * wx) / Math.sqrt(la * lb) : 0;
+    turn += cr; since++;
+    if (since >= 6 || turn > 0.1 || turn < -0.1 || n <= 16) { emitPt(bx[i], by[i]); turn = 0; since = 0; }
+  }
+  if (exN - start < 3) { exN = start; return; }
+  if (loopN >= loopLen.length) { var l2 = new Int32Array(loopLen.length * 2); l2.set(loopLen); loopLen = l2; }
+  loopLen[loopN++] = exN - start;
+}
+/* Sends the collected loops to a Path2D or a canvas context (same three methods on both). */
+function emitLoops(target, X, Y, L, nLoops) {
+  var k = 0, j, m, i, a, b;
+  for (j = 0; j < nLoops; j++) {
+    m = L[j];
+    target.moveTo((X[k + m - 1] + X[k]) * 0.5, (Y[k + m - 1] + Y[k]) * 0.5);
+    for (i = 0; i < m; i++) {
+      a = k + i; b = i === m - 1 ? k : a + 1;
+      target.quadraticCurveTo(X[a], Y[a], (X[a] + X[b]) * 0.5, (Y[a] + Y[b]) * 0.5);
+    }
+    target.closePath();
+    k += m;
+  }
+}
+/* Outline of mask cells inside the box (the mask must also be valid one cell around it). */
+function traceMask(x0, y0, x1, y1) {
+  var x, y, r, c;
+  epoch++; exN = 0; loopN = 0;
+  for (y = y0; y <= y1; y++) {
+    r = y * N;
+    for (x = x0; x <= x1; x++) {
+      c = r + x;
+      if (mk[c] === 1 && mk[c - 1] === 0 && seenL[c] !== epoch) traceLoop(x, y);
+    }
+  }
+  if (loopN === 0) return null;
+  var sh = { p2d: null, X: null, Y: null, L: null, n: loopN, x0: x0, y0: y0, x1: x1, y1: y1 };
+  if (HAS_P2D) { sh.p2d = new window.Path2D(); emitLoops(sh.p2d, ex, ey, loopLen, loopN); }
+  else { sh.X = ex.slice(0, exN); sh.Y = ey.slice(0, exN); sh.L = loopLen.slice(0, loopN); }
+  return sh;
+}
+function clampBox(v) { return v < 1 ? 1 : (v > N - 2 ? N - 2 : v); }
+function buildLandShape(id) {
+  var p = P[id], x0 = clampBox(p.lx0), y0 = clampBox(p.ly0), x1 = clampBox(p.lx1), y1 = clampBox(p.ly1), x, y, r, ow = Sim.owner;
+  if (p.land <= 0 || x1 < x0 || y1 < y0) return null;
+  for (y = y0 - 1; y <= y1 + 1; y++) { r = y * N; for (x = x0 - 1; x <= x1 + 1; x++) mk[r + x] = ow[r + x] === id ? 1 : 0; }
+  G.rebuilds++;
+  return traceMask(x0, y0, x1, y1);
+}
+function buildClaimShape(id) {
+  var p = P[id], x0 = clampBox(p.cx0), y0 = clampBox(p.cy0), x1 = clampBox(p.cx1), y1 = clampBox(p.cy1), x, y, r, ow = Sim.owner, ct = Sim.claimTick, tk = p.capTick;
+  if (p.cx1 < p.cx0 || x1 < x0 || y1 < y0) return null;
+  for (y = y0 - 1; y <= y1 + 1; y++) { r = y * N; for (x = x0 - 1; x <= x1 + 1; x++) mk[r + x] = (ow[r + x] === id && ct[r + x] === tk) ? 1 : 0; }
+  return traceMask(x0, y0, x1, y1);
+}
+function fillShape(c, sh) {
+  if (sh.p2d) c.fill(sh.p2d);
+  else { c.beginPath(); emitLoops(c, sh.X, sh.Y, sh.L, sh.n); c.fill(); }
+}
+function strokeShape(c, sh) {
+  if (sh.p2d) c.stroke(sh.p2d);
+  else { c.beginPath(); emitLoops(c, sh.X, sh.Y, sh.L, sh.n); c.stroke(); }
+}
+
+var shapes = [], shapeRev = new Int32Array(MAXP + 1), fadeShape = [], fadeAt = new Int32Array(MAXP + 1),
+    capShape = [], capAt = new Int32Array(MAXP + 1), grads = [];
+(function () { for (var i = 0; i <= MAXP; i++) { shapes.push(null); fadeShape.push(null); capShape.push(null); grads.push(null); shapeRev[i] = -1; } })();
+function clearShapes() {
+  for (var i = 0; i <= MAXP; i++) { shapes[i] = null; fadeShape[i] = null; capShape[i] = null; shapeRev[i] = -1; }
+  G.layerFull = true;
+}
+/* Rebuilds outlines of players whose land changed and that reach into the given world box. */
+function syncShapes(wx0, wy0, wx1, wy1) {
+  for (var i = 1; i <= MAXP; i++) {
+    var p = P[i];
+    if (shapeRev[i] === p.rev) continue;
+    if (!p.alive || p.land <= 0) {
+      if (shapes[i] && S.tick - p.deathTick < Sim.FADE_TICKS) { fadeShape[i] = shapes[i]; fadeAt[i] = p.deathTick; }
+      shapes[i] = null; shapeRev[i] = p.rev;
+      continue;
+    }
+    if (p.lx1 + 1 < wx0 || p.lx0 > wx1 || p.ly1 + 1 < wy0 || p.ly0 > wy1) continue;     // off the layer: stays stale until needed
+    shapes[i] = buildLandShape(i); shapeRev[i] = p.rev;
+  }
+}
+
+/* ---------- layout ---------- */
+function isTouchDevice() {
+  if (typeof navigator !== 'undefined' && typeof navigator.maxTouchPoints === 'number') return navigator.maxTouchPoints > 0;
+  return ('ontouchstart' in window);
+}
+function viewW() { return window.innerWidth || document.documentElement.clientWidth || 0; }
+function viewH() { return window.innerHeight || document.documentElement.clientHeight || 0; }
+function curDpr() { var d = window.devicePixelRatio || 1; if (!(d > 0) || !isFinite(d)) d = 1; return d; }
+var sprites = [], shadowSpr = null, eyeSpr = null, skullSpr = null, grainSpr = null, sprHalf = 0, shHalf = 0, eyeHalf = 0, skHalf = 0;
+var sq = new Float32Array(MAXP + 1), sqAng = new Float32Array(MAXP + 1);
+function resize() {
+  var w = viewW(), h = viewH(), dpr = curDpr();
+  G.seenW = w; G.seenH = h; G.seenDpr = dpr;
+  G.resizes++;
+  if (!(w > 0) || !(h > 0)) return;            // keep the last good size
+  // full device resolution; lowered only by the adaptive fallback, and never below 1.25x (or the screen's own ratio)
+  var full = Math.min(dpr, MAX_DPR), floor = Math.min(full, 1.25);
+  var scale = Math.max(full * RES_STEPS[G.resLevel], floor);
+  G.w = w; G.h = h; G.scale = scale;
+  var cellCss = Math.max(2, w <= h ? w / VIEW_CELLS : h / 100);
+  G.ppcBase = cellCss * scale; G.ppc = G.ppcBase / ZOOMS[G.zoomLvl];
+  var bw = Math.max(1, Math.round(w * scale)), bh = Math.max(1, Math.round(h * scale));
+  G.bw = bw; G.bh = bh; G.vw = bw / (G.ppc * G.zoomK); G.vh = bh / (G.ppc * G.zoomK);
+  if (canvas.width !== bw) canvas.width = bw;
+  if (canvas.height !== bh) canvas.height = bh;
+  stopRipples();
+  buildAssets();
+  var land = w > h && isTouchDevice();
+  show(rotateOv, land);
+  if (land) pause();
+  clampCamera();
+}
+function clampCamera() {
+  var lo = Sim.CX - Sim.HALF - CAM_PAD + G.vw / 2, hi = Sim.CX + Sim.HALF + CAM_PAD - G.vw / 2;
+  if (lo > hi) G.camX = Sim.CX; else if (G.camX < lo) G.camX = lo; else if (G.camX > hi) G.camX = hi;
+  lo = Sim.CY - Sim.HALF - CAM_PAD + ANCHOR_Y * G.vh; hi = Sim.CY + Sim.HALF + CAM_PAD - (1 - ANCHOR_Y) * G.vh;
+  if (lo > hi) G.camY = Sim.CY; else if (G.camY < lo) G.camY = lo; else if (G.camY > hi) G.camY = hi;
+}
+/* Camera zoom: wider views once the best land share of the run passes 10 / 20 / 30 %, never past 1.5x. */
+function headScale() { return Math.sqrt(ZOOMS[G.zoomLvl]); }      // 1 at the normal view, 1.22 at the widest
+function zoomFor(peak) { return peak >= ZOOM_AT[2] ? 3 : (peak >= ZOOM_AT[1] ? 2 : (peak >= ZOOM_AT[0] ? 1 : 0)); }
+/* The cached layer and sprites are rebuilt once at the wider scale; the picture then eases out to it, so nothing pops. */
+function startZoom(lvl) {
+  var view = G.ppc * G.zoomK;
+  G.zoomLvl = lvl; G.ppc = G.ppcBase / ZOOMS[lvl];
+  G.zoomFrom = view / G.ppc; G.zoomK = G.zoomFrom; G.zoomT = 0; G.zoomPending = true;
+  stopRipples();
+  buildAssets();
+}
+function rgba(hex, a) {
+  return 'rgba(' + parseInt(hex.substr(1, 2), 16) + ',' + parseInt(hex.substr(3, 2), 16) + ',' + parseInt(hex.substr(5, 2), 16) + ',' + a + ')';
+}
+function sizeSprite(o, s) {
+  if (!o) o = makeCanvas(s, s, false);
+  if (!o) return null;
+  if (o.cv.width !== s) o.cv.width = s;
+  if (o.cv.height !== s) o.cv.height = s;
+  o.c.setTransform(1, 0, 0, 1, 0, 0); o.c.globalAlpha = 1; o.c.clearRect(0, 0, s, s);
+  return o;
+}
+function disc(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); }
+/* Everything that depends on the pixel size or the theme: the cached world layer, head sprites, the skull badge. */
+function buildAssets() {
+  var ppc = G.ppc, dark = store.dark, i, o, c, r, g, s, m, k, u;
+  G.layerOK = false; G.layerFull = true; G.gradCtx = null;
+  if (!ctx) return;
+  // world layer: screen plus a margin, so scrolling is a blit and repaints are rare
+  var marg = Math.round(Math.min(96 * G.scale, 0.2 * Math.max(G.bw, G.bh)));
+  var lw = G.bw + 2 * marg, lh = G.bh + 2 * marg;
+  G.stripN = 0;
+  if (lw * lh <= 20000000) {
+    if (!layer) layer = makeCanvas(lw, lh, true);
+    if (layer) {
+      if (layer.cv.width !== lw) layer.cv.width = lw;
+      if (layer.cv.height !== lh) layer.cv.height = lh;
+      lctx = layer.c; G.layerOK = true; G.lw = lw; G.lh = lh; G.marg = marg; G.guard = Math.round(marg / 4);
+    }
+  }
+  // heads: glossy blobs lit from the top left. They are drawn unrotated (the squash follows the heading, the
+  // highlight stays put); the eye is a separate little sprite. In the dark theme each carries a soft halo.
+  // heads shrink less than the world when the camera zooms out (a look's symbol stays readable): sqrt of the zoom
+  var hpc = ppc * headScale();
+  s = Math.max(8, Math.ceil(hpc * HEAD_VR * (dark ? 3.9 : 3.3)) + 4);
+  sprHalf = s / 2; m = sprHalf;
+  for (i = 1; i <= MAXP; i++) {
+    o = sizeSprite(sprites[i], s); sprites[i] = o;
+    if (!o) continue;
+    c = o.c; r = hpc * HEAD_VR * (i === 1 ? 1.08 : 1);
+    if (dark) {
+      g = null;
+      try {
+        g = c.createRadialGradient(m, m, r * 0.7, m, m, r * 1.8);
+        g.addColorStop(0, rgba(COL_GLOW[i], 0.42)); g.addColorStop(1, rgba(COL_GLOW[i], 0));
+      } catch (e0) { g = null; }
+      if (g) { c.fillStyle = g; disc(c, m, m, r * 1.8); }
+    }
+    if (i === 1) {
+      c.fillStyle = dark ? COL_PALE : COL_WHITE; disc(c, m, m, r * 1.2);
+    }
+    c.fillStyle = COL_EDGE[i]; disc(c, m, m, r);
+    g = null;
+    try {
+      g = c.createRadialGradient(m - r * 0.3, m - r * 0.34, r * 0.08, m, m, r);
+      g.addColorStop(0, COL_HI[i]); g.addColorStop(0.5, COL_FILL[i]); g.addColorStop(1, COL_BODY[i]);
+    } catch (e) { g = null; }
+    c.fillStyle = g || COL_FILL[i]; disc(c, m, m, r * 0.86);
+    // gloss: a tilted white highlight and a thin light arc opposite it
+    c.fillStyle = COL_WHITE; c.globalAlpha = dark ? 0.42 : 0.6;
+    c.setTransform(0.8776 * r * 0.36, -0.4794 * r * 0.36, 0.4794 * r * 0.19, 0.8776 * r * 0.19, m - r * 0.3, m - r * 0.42);
+    disc(c, 0, 0, 1);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = dark ? 0.35 : 0.45; c.strokeStyle = COL_HI[i]; c.lineWidth = Math.max(0.5, r * 0.07); c.lineCap = 'round';
+    c.beginPath(); c.arc(m, m, r * 0.7, 0.35, 1.25); c.stroke();
+    c.globalAlpha = 1;
+    // who it is, for eyes that cannot go by colour: the look's own symbol, light with a dark casing, baked into the sprite
+    symPaint(c, i === 1 ? 1 : P[i].look, m, m, r * SYM_R, COL_SYM, COL_SYM_OUT, Math.max(1, r * 0.085));
+  }
+  // the eye: looks where the head is going (+x before rotation)
+  r = hpc * HEAD_VR;
+  s = Math.max(6, Math.ceil(r * 0.9) + 4); eyeHalf = s / 2;
+  eyeSpr = sizeSprite(eyeSpr, s);
+  if (eyeSpr) {
+    c = eyeSpr.c;
+    c.fillStyle = COL_WHITE; disc(c, eyeHalf, eyeHalf, r * EYE_R);
+    c.fillStyle = COL_INK; disc(c, eyeHalf + r * EYE_R * 0.34, eyeHalf, r * EYE_R * 0.52);
+  }
+  // soft contact shadow (light theme only; the dark theme glows instead)
+  s = Math.max(8, Math.ceil(hpc * HEAD_VR * 3.4) + 4);
+  shHalf = s / 2;
+  shadowSpr = sizeSprite(shadowSpr, s);
+  if (shadowSpr) {
+    c = shadowSpr.c;
+    g = null;
+    try {
+      g = c.createRadialGradient(shHalf, shHalf, shHalf * 0.35, shHalf, shHalf, shHalf);
+      g.addColorStop(0, 'rgba(90,75,55,0.36)'); g.addColorStop(1, 'rgba(90,75,55,0)');
+    } catch (e2) { g = null; }
+    if (g) { c.fillStyle = g; c.fillRect(0, 0, s, s); }
+  }
+  // the skull badge of the revenge target: a round cranium, a small jaw, two eye holes, a nose and teeth gaps
+  u = hpc * 1.15; s = Math.max(8, Math.ceil(u * 2.6) + 4); skHalf = s / 2; m = skHalf;
+  skullSpr = sizeSprite(skullSpr, s);
+  if (skullSpr) {
+    c = skullSpr.c;
+    c.fillStyle = '#3A3F4B'; disc(c, m, m - u * 0.15, u * 0.95); c.fillRect(m - u * 0.56, m + u * 0.3, u * 1.12, u * 0.68);
+    c.fillStyle = '#FFF8EE'; disc(c, m, m - u * 0.15, u * 0.78); c.fillRect(m - u * 0.4, m + u * 0.3, u * 0.8, u * 0.52);
+    c.fillStyle = '#3A3F4B'; disc(c, m - u * 0.31, m - u * 0.1, u * 0.21); disc(c, m + u * 0.31, m - u * 0.1, u * 0.21);
+    c.beginPath(); c.moveTo(m, m + u * 0.14); c.lineTo(m - u * 0.1, m + u * 0.36); c.lineTo(m + u * 0.1, m + u * 0.36); c.closePath(); c.fill();
+    c.fillRect(m - u * 0.17, m + u * 0.52, u * 0.07, u * 0.3); c.fillRect(m + u * 0.1, m + u * 0.52, u * 0.07, u * 0.3);
+  }
+  for (i = 0; i < RIP_N; i++) if (!rip[i].o) rip[i].o = makeCanvas(16, 16, false);
+  // paper grain for the light ground: built once, a few thousand barely visible specks, no repeating motif
+  if (!grainSpr) {
+    grainSpr = makeCanvas(GRAIN, GRAIN, false);
+    if (grainSpr) {
+      c = grainSpr.c; k = 20240607;
+      for (i = 0; i < 2400; i++) {
+        k = (Math.imul(k, 1664525) + 1013904223) | 0; r = (k >>> 8) % GRAIN;
+        k = (Math.imul(k, 1664525) + 1013904223) | 0; s = (k >>> 8) % GRAIN;
+        k = (Math.imul(k, 1664525) + 1013904223) | 0; u = ((k >>> 8) & 255) / 255;
+        c.globalAlpha = 0.02 + u * 0.035; c.fillStyle = (k & 0x10000) ? COL_SHADOW_L : COL_WHITE;
+        c.fillRect(r, s, 1 + ((k >>> 20) & 1), 1 + ((k >>> 21) & 1));
+      }
+      c.globalAlpha = 1;
+    }
+  }
+}
+var COL_SHADOW_L = '#7A6A55';
+var EDGE_W = 0.5;                                      // territory edge, in cells
+var SYM_R = 0.44, EYE_R = 0.2, EYE_AT = 0.7;          // symbol half-size, eye radius and eye offset, in head radii
+
+/* ---------- painting the static world (into the layer, or straight to the screen as a fallback) ---------- */
+function arenaPath(c) {
+  var x0 = Sim.CX - Sim.HALF, y0 = Sim.CY - Sim.HALF, x1 = Sim.CX + Sim.HALF, y1 = Sim.CY + Sim.HALF, r = Sim.RC;
+  c.beginPath();
+  c.moveTo(x0 + r, y0);
+  c.arcTo(x1, y0, x1, y1, r); c.arcTo(x1, y1, x0, y1, r); c.arcTo(x0, y1, x0, y0, r); c.arcTo(x0, y0, x1, y0, r);
+  c.closePath();
+}
+function paintWorld(c, ox, oy, X0, Y0, X1, Y1, clipped) {
+  var ppc = G.ppc, dark = store.dark, i, p, sh, g, gx, gy, gx0;
+  var wx0 = (X0 - ox) / ppc - 3, wy0 = (Y0 - oy) / ppc - 3, wx1 = (X1 - ox) / ppc + 3, wy1 = (Y1 - oy) / ppc + 3;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalAlpha = 1; c.lineJoin = 'round'; c.lineCap = 'round';
+  if (clipped) { c.save(); c.beginPath(); c.rect(X0, Y0, X1 - X0, Y1 - Y0); c.clip(); }
+  c.fillStyle = COL_OUT; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+  // arena: soft pale halo, then the plain ground
+  c.setTransform(ppc, 0, 0, ppc, ox, oy);
+  arenaPath(c);
+  c.strokeStyle = COL_FOAM;
+  c.globalAlpha = 0.5; c.lineWidth = 8; c.stroke();
+  c.globalAlpha = 0.8; c.lineWidth = 4; c.stroke();
+  c.globalAlpha = 1;
+  c.setTransform(1, 0, 0, 1, ox, oy);
+  c.fillStyle = COL_GROUND; c.fill();                 // plain ground: no grid, no dots, no motif
+  c.save(); c.clip();
+  if (!dark && grainSpr && c === lctx) {              // a whisper of paper grain, locked to the world so scrolling never shifts it
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    gx0 = X0 - ((((X0 - ox) % GRAIN) + GRAIN) % GRAIN);
+    for (gy = Y0 - ((((Y0 - oy) % GRAIN) + GRAIN) % GRAIN); gy < Y1; gy += GRAIN) {
+      for (gx = gx0; gx < X1; gx += GRAIN) c.drawImage(grainSpr.cv, gx, gy);
+    }
+  }
+  // soft drop shadows first, so no shadow ever lies on a neighbour's top face
+  c.fillStyle = COL_SHADOW; c.strokeStyle = COL_SHADOW;
+  c.setTransform(ppc, 0, 0, ppc, ox, oy + 1.1 * ppc);
+  for (i = 1; i <= MAXP; i++) {
+    sh = shapes[i]; p = P[i];
+    if (!sh || !p.alive || p.lx1 + 1 < wx0 || p.lx0 > wx1 || p.ly1 + 1 < wy0 || p.ly0 > wy1) continue;
+    c.globalAlpha = dark ? 0.3 : 0.16; fillShape(c, sh);
+    c.globalAlpha = dark ? 0.12 : 0.07; c.lineWidth = 1.6; strokeShape(c, sh);
+    c.lineWidth = 0.8; strokeShape(c, sh);
+  }
+  if (dark) {                                         // glow: two wide, faint strokes of the land's own colour (baked in, no blur)
+    c.setTransform(ppc, 0, 0, ppc, ox, oy);
+    for (i = 1; i <= MAXP; i++) {
+      sh = shapes[i]; p = P[i];
+      if (!sh || !p.alive || p.lx1 + 1 < wx0 || p.lx0 > wx1 || p.ly1 + 1 < wy0 || p.ly0 > wy1) continue;
+      c.strokeStyle = COL_GLOW[i];
+      c.globalAlpha = 0.07; c.lineWidth = 3.6; strokeShape(c, sh);
+      c.globalAlpha = 0.12; c.lineWidth = 1.8; strokeShape(c, sh);
+    }
+  }
+  c.globalAlpha = 1;
+  // the lip: the side of the raised slab, in a deeper shade
+  c.setTransform(ppc, 0, 0, ppc, ox, oy + 0.45 * ppc);
+  for (i = 1; i <= MAXP; i++) {
+    sh = shapes[i]; p = P[i];
+    if (!sh || !p.alive || p.lx1 + 1 < wx0 || p.lx0 > wx1 || p.ly1 + 1 < wy0 || p.ly0 > wy1) continue;
+    c.fillStyle = COL_LIP[i]; fillShape(c, sh);
+  }
+  // top faces in the flat palette colour, each with an edge of its own hue: darker on cream, lighter on charcoal
+  c.setTransform(ppc, 0, 0, ppc, ox, oy);
+  c.lineWidth = EDGE_W; c.lineJoin = 'round';
+  for (i = 1; i <= MAXP; i++) {
+    sh = shapes[i]; p = P[i];
+    if (!sh || !p.alive || p.lx1 + 1 < wx0 || p.lx0 > wx1 || p.ly1 + 1 < wy0 || p.ly0 > wy1) continue;
+    c.fillStyle = COL_FILL[i]; fillShape(c, sh);
+    c.strokeStyle = COL_EDGE[i]; strokeShape(c, sh);
+  }
+  c.restore();
+  // arena rim on top: a raised pastel edge with a highlight
+  c.setTransform(ppc, 0, 0, ppc, ox, oy);
+  arenaPath(c);
+  c.strokeStyle = COL_RIM; c.lineWidth = 1.8; c.stroke();
+  c.strokeStyle = COL_RIM_HI; c.lineWidth = 0.5; c.stroke();
+  if (clipped) c.restore();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/* ---------- particles ---------- */
+function burst(wx, wy, col, count, speed) {
+  for (var i = 0; i < count; i++) {
+    var k = pnext; pnext = (pnext + 1) % NPART;
+    var a = urnd() * 6.2832, v = speed * (0.35 + urnd() * 0.65);
+    px[k] = wx; py[k] = wy; pvx[k] = Math.cos(a) * v; pvy[k] = Math.sin(a) * v;
+    pmax[k] = 0.35 + urnd() * 0.4; plife[k] = pmax[k]; pcol[k] = col; psize[k] = 0.45 + urnd() * 0.5;
+  }
+}
+function clearParticles() { plife.fill(0); pnext = 0; }
+function updateParticles(dt) {
+  var damp = Math.pow(0.93, dt * 60);
+  for (var i = 0; i < NPART; i++) {
+    if (plife[i] <= 0) continue;
+    plife[i] -= dt;
+    px[i] += pvx[i] * dt; py[i] += pvy[i] * dt;
+    pvx[i] *= damp; pvy[i] *= damp;
+  }
+}
+
+/* ---------- land ripple ----------
+   Ownership changes at once in the sim. On screen, the piece of the cached layer under the new land is copied
+   (as it looked before) into a small scratch canvas and laid back over the freshly painted layer; a hole growing
+   from the point where the loop closed is punched out of that copy, so the new land washes in over ~0.3 s.
+   Per frame: one small circle fill off-screen and one blit. Slot 0 belongs to the player. */
+var rip = [];
+(function () { for (var i = 0; i < RIP_N; i++) rip.push({ o: null, on: false, t0: 0, px0: 0, py0: 0, w: 0, h: 0, ppc: 1, cx: 0, cy: 0, maxR: 0 }); })();
+function stopRipples() { for (var i = 0; i < rip.length; i++) rip[i].on = false; }
+function rippleCount() { var n = 0; for (var i = 0; i < rip.length; i++) if (rip[i].on) n++; return n; }
+function startRipple(id, x0, y0, x1, y1, ex, ey) {
+  if (!G.layerOK || !layer || G.layerFull || x1 < x0 || y1 < y0) return false;
+  var ppc = G.ppc, slot = id === 1 ? 0 : (!rip[1].on ? 1 : (!rip[2].on ? 2 : -1)), r, c, w, h, dx, dy, d, k;
+  if (slot < 0) return false;
+  var lx0 = Math.floor(G.lox + (x0 - 3) * ppc), ly0 = Math.floor(G.loy + (y0 - 3) * ppc);
+  var lx1 = Math.ceil(G.lox + (x1 + 4) * ppc), ly1 = Math.ceil(G.loy + (y1 + 5) * ppc);
+  if (lx0 < 0) lx0 = 0; if (ly0 < 0) ly0 = 0; if (lx1 > G.lw) lx1 = G.lw; if (ly1 > G.lh) ly1 = G.lh;
+  w = lx1 - lx0; h = ly1 - ly0;
+  if (w < 2 || h < 2 || (slot > 0 && w * h > 1200000)) return false;
+  r = rip[slot];
+  if (!r.o) return false;
+  if (G.stripN > 0) paintTouching(lx0, ly0, lx1, ly1);     // the copy below must not pick up a strip that is still waiting for paint
+  if (r.o.cv.width < w) r.o.cv.width = w;
+  if (r.o.cv.height < h) r.o.cv.height = h;
+  c = r.o.c;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  c.clearRect(0, 0, r.o.cv.width, r.o.cv.height);
+  c.drawImage(layer.cv, lx0, ly0, w, h, 0, 0, w, h);
+  c.globalCompositeOperation = 'destination-out'; c.fillStyle = COL_WHITE;
+  r.on = true; r.t0 = S.tick; r.px0 = lx0 - G.lox; r.py0 = ly0 - G.loy; r.w = w; r.h = h; r.ppc = ppc;
+  r.cx = ex * ppc - r.px0; r.cy = ey * ppc - r.py0; r.maxR = 0;
+  for (k = 0; k < 4; k++) {
+    dx = (k & 1 ? w : 0) - r.cx; dy = (k & 2 ? h : 0) - r.cy; d = Math.sqrt(dx * dx + dy * dy);
+    if (d > r.maxR) r.maxR = d;
+  }
+  r.maxR += ppc;
+  G.ripples++;
+  return true;
+}
+
+/* ---------- sim events -> feedback ---------- */
+function drainEvents(now) {
+  var i, t, a, b, x, y, rev, p, g;
+  for (i = 0; i < S.evN; i++) {
+    t = Sim.evType[i]; a = Sim.evA[i]; b = Sim.evB[i]; x = Sim.evX[i]; y = Sim.evY[i];
+    if (t === Sim.EV_CAPTURE) {
+      p = P[a];
+      if (a === 1 && b > 0) {
+        g = b / Sim.ARENA_CELLS * 100;
+        vibrate(15);                                   // short buzz: loop closed
+        burst(x, y, 1, 12 + Math.min(28, Math.round(g * 7)), 26 + Math.min(14, g * 3));
+        sndPop(S.combo);
+        G.punch = true;                                // the score chip punches when its number changes (next HUD update)
+        if (S.combo >= 2) comboPop(S.combo);
+        G.hudAt = -1e9; G.boardAt = -1e9;
+      }
+      if (ctx && p.alive && S.tick - p.capTick < 5 && p.cx1 >= p.cx0) {
+        if (onLayer(p.cx0, p.cy0, p.cx1, p.cy1)) {
+          capShape[a] = buildClaimShape(a);
+          if (capShape[a]) startRipple(a, p.cx0, p.cy0, p.cx1, p.cy1, x, y);
+        } else capShape[a] = null;
+        capAt[a] = p.capTick;
+      }
+    } else if (t === Sim.EV_KILL) {
+      rev = a === 1 && i + 1 < S.evN && Sim.evType[i + 1] === Sim.EV_REVENGE;
+      feedPush(feedText(P[a].look, P[b].look, rev), a === 1 ? 'me' : (b === 1 ? 'bad' : ''), now, a, b);
+      if (a === 1) { vibrate([40, 30, 90]); burst(x, y, b, 22, 38); sndCrunch(); G.punch = true; G.hudAt = -1e9; G.boardAt = -1e9; }   // heavier pattern: a kill
+    } else if (t === Sim.EV_REVENGE) {
+      sndGood();
+    } else if (t === Sim.EV_DEATH) {
+      if (a === 1) { vibrate(120); burst(x, y, 1, 34, 42); G.shake = 1; sndDeath(); }
+      else burst(x, y, a, 12, 26);
+    }
+  }
+  S.evN = 0;
+}
+function onLayer(x0, y0, x1, y1) {
+  var ppc = G.ppc, wx0 = -G.lox / ppc, wy0 = -G.loy / ppc, wx1 = (G.lw - G.lox) / ppc, wy1 = (G.lh - G.loy) / ppc;
+  if (!G.layerOK) { wx0 = G.camX - G.vw; wx1 = G.camX + G.vw; wy0 = G.camY - G.vh; wy1 = G.camY + G.vh; }
+  return !(x1 + 1 < wx0 || x0 > wx1 || y1 + 1 < wy0 || y0 > wy1);
+}
+
+/* ---------- scrolling the cached layer ---------- */
+/* Moves the painted picture by (sdx, sdy) layer pixels (one copy) and notes the strips this uncovers; they are painted later. */
+function shiftLayer(sdx, sdy) {
+  var n = 0, q = G.strips;
+  lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.globalAlpha = 1;
+  lctx.drawImage(layer.cv, sdx, sdy);
+  if (sdx > 0) { q[0] = 0; q[1] = 0; q[2] = sdx; q[3] = G.lh; n = 1; }
+  else if (sdx < 0) { q[0] = G.lw + sdx; q[1] = 0; q[2] = G.lw; q[3] = G.lh; n = 1; }
+  if (sdy > 0) { q[n * 4] = 0; q[n * 4 + 1] = 0; q[n * 4 + 2] = G.lw; q[n * 4 + 3] = sdy; n++; }
+  else if (sdy < 0) { q[n * 4] = 0; q[n * 4 + 1] = G.lh + sdy; q[n * 4 + 2] = G.lw; q[n * 4 + 3] = G.lh; n++; }
+  G.stripN = n; G.layerScrolls++;
+}
+function paintStrip(k) {
+  var q = G.strips, j;
+  paintWorld(lctx, G.lox, G.loy, q[k * 4], q[k * 4 + 1], q[k * 4 + 2], q[k * 4 + 3], true);
+  for (j = k * 4 + 4; j < G.stripN * 4; j++) q[j - 4] = q[j];
+  G.stripN--; G.layerStrips++;
+}
+function paintOneStrip() { if (G.stripN > 0) paintStrip(0); }
+/* Paints waiting strips: all of them, or only those the view (its corner at lsx, lsy in the layer) already touches. */
+function paintPending(all, lsx, lsy) {
+  var q = G.strips, k = 0;
+  while (k < G.stripN) {
+    if (all || (q[k * 4] < lsx + G.bw + 2 && q[k * 4 + 2] > lsx - 2 && q[k * 4 + 1] < lsy + G.bh + 2 && q[k * 4 + 3] > lsy - 2)) {
+      if (!all) G.stripsForced++;
+      paintStrip(k);
+    } else k++;
+  }
+}
+/* Paints the waiting strips that reach into a rectangle of the layer (before that part of the picture is copied). */
+function paintTouching(x0, y0, x1, y1) {
+  var q = G.strips, k = 0;
+  while (k < G.stripN) {
+    if (q[k * 4] < x1 && q[k * 4 + 2] > x0 && q[k * 4 + 1] < y1 && q[k * 4 + 3] > y0) paintStrip(k); else k++;
+  }
+}
+
+/* ---------- drawing a frame ---------- */
+function headX(p, alpha) { return p.x + (p.alive ? Math.cos(p.ang) * p.speed * Sim.DT * alpha : 0); }
+function headY(p, alpha) { return p.y + (p.alive ? Math.sin(p.ang) * p.speed * Sim.DT * alpha : 0); }
+function render(alpha, dtSec) {
+  G.renders++;
+  var bw = G.bw, bh = G.bh, i, k, p, n, sx, sy, a, hx, hy, sh, r, e, z;
+  var h1 = P[1], inRun = G.state === 'playing' || G.state === 'dying', dark = store.dark;
+  // zoom: start a step when the run's best land share passes a mark, then ease the magnification back to 1
+  if (inRun) {
+    k = zoomFor(S.peak);
+    if (k > G.zoomLvl) startZoom(k);
+  }
+  if (G.zoomK > 1) {
+    G.zoomT += (inRun ? dtSec : 0.02) / ZOOM_SECS;      // after the run the picture still settles
+    if (G.zoomT >= 1) { G.zoomT = 1; G.zoomK = 1; }
+    else { e = G.zoomT * G.zoomT * (3 - 2 * G.zoomT); G.zoomK = 1 + (G.zoomFrom - 1) * (1 - e); }
+  }
+  z = G.zoomK;
+  var ppcL = G.ppc, ppc = ppcL * z;                  // ppcL: scale of the cached layer and sprites; ppc: what is on screen
+  G.vw = bw / ppc; G.vh = bh / ppc;
+  // camera: eased follow of the (extrapolated) head
+  if (inRun) {
+    var kf = 1 - Math.exp(-11 * dtSec), tcx = headX(h1, alpha), tcy = headY(h1, alpha), kq = S.overBy > 1 ? P[S.overBy] : null, m;
+    // death by a rival who was off the screen (a cut far down the line, a closing loop): during the slow-motion moment the
+    // camera slides just far enough to bring the killer into view, so the player sees who did it and where
+    if (G.state === 'dying' && kq && kq.alive) {
+      m = Math.min(10, G.vw / 5); e = G.vw / 2 - m;
+      if (tcx < kq.x - e) tcx = kq.x - e; else if (tcx > kq.x + e) tcx = kq.x + e;
+      e = (1 - ANCHOR_Y) * G.vh - m; if (tcy < kq.y - e) tcy = kq.y - e;
+      // the top edge keeps the killer below the play HUD (score, kill feed, top five: about HUD_CSS px of the screen), not under it
+      e = ANCHOR_Y * G.vh - Math.max(m, Math.min(0.4, HUD_CSS / (viewH() || 915)) * G.vh); if (tcy > kq.y + e) tcy = kq.y + e;
+      kf = 1 - Math.exp(-7 * dtSec);
+    }
+    G.camX += (tcx - G.camX) * kf; G.camY += (tcy - G.camY) * kf;
+  }
+  clampCamera();
+  var ox = bw / 2 - G.camX * ppc, oy = ANCHOR_Y * bh - G.camY * ppc;
+  if (G.shake > 0.01) {
+    ox += Math.sin(G.frames * 1.7) * 5 * G.scale * G.shake; oy += Math.cos(G.frames * 2.3) * 5 * G.scale * G.shake;
+    G.shake *= Math.exp(-6 * dtSec);
+  } else G.shake = 0;
+  ox = Math.round(ox); oy = Math.round(oy);          // whole device pixels: the cached layer is blitted 1:1, never resampled
+  if (!ctx) {                                        // no canvas: keep the bookkeeping going
+    S.chgX1 = -1; S.chgY1 = -1; S.chgX0 = N; S.chgY0 = N;
+    return;
+  }
+
+  if (G.layerOK) {
+    // the same offsets at the layer's own scale (identical to ox, oy unless a zoom is easing in)
+    var oxl = z === 1 ? ox : Math.round(ox / z), oyl = z === 1 ? oy : Math.round(oy / z);
+    var lsx = G.lox - oxl, lsy = G.loy - oyl, full = G.layerFull, scroll = false, sdx = 0, sdy = 0;
+    var gd = G.guard, far = 2 * G.marg - gd, half = (G.marg - gd) >> 1, patch = S.chgX1 >= S.chgX0 && S.chgY1 >= S.chgY0, tx, ty;
+    if (!full) {
+      // The view is getting near an edge of the cached layer: re-centre it, well before the edge is reached.
+      // What is painted is kept and shifted (one copy); the uncovered strips are painted over the next frames.
+      // A frame that already repaints changed land waits one more frame with it, unless the edge really is there.
+      tx = lsx < gd || lsx > far; ty = lsy < gd || lsy > far;
+      if ((tx || ty) && (!patch || lsx < 0 || lsy < 0 || lsx > 2 * G.marg || lsy > 2 * G.marg)) {
+        if (tx || lsx < G.marg - half || lsx > G.marg + half) sdx = G.marg - lsx;      // an axis that is about to follow goes along
+        if (ty || lsy < G.marg - half || lsy > G.marg + half) sdy = G.marg - lsy;
+        if (sdx > -G.lw / 2 && sdx < G.lw / 2 && sdy > -G.lh / 2 && sdy < G.lh / 2) scroll = true; else full = true;   // a jump further than half a layer repaints all
+      }
+    }
+    if (scroll && G.stripN > 0) paintPending(true, 0, 0);                         // (rare) the last scroll is not finished yet
+    if (full) { G.lox = oxl + G.marg; G.loy = oyl + G.marg; lsx = G.marg; lsy = G.marg; }
+    else if (scroll) { G.lox += sdx; G.loy += sdy; lsx += sdx; lsy += sdy; }
+    var lwx0 = -G.lox / ppcL, lwy0 = -G.loy / ppcL, lwx1 = (G.lw - G.lox) / ppcL, lwy1 = (G.lh - G.loy) / ppcL;
+    syncShapes(lwx0 - 2, lwy0 - 2, lwx1 + 2, lwy1 + 2);
+    if (full) {
+      paintWorld(lctx, G.lox, G.loy, 0, 0, G.lw, G.lh, false);
+      G.layerFull = false; G.stripN = 0;
+      if (G.zoomPending) { G.zoomPending = false; G.zoomFulls++; } else G.layerFulls++;
+    } else {
+      if (scroll) {
+        shiftLayer(sdx, sdy);
+        paintPending(false, lsx, lsy);                 // nothing this frame, unless a strip is already in view (a jump, a long stall)
+      } else if (G.stripN > 0) {
+        if (!patch) paintOneStrip();
+        paintPending(false, lsx, lsy);
+      }
+      if (patch) {
+        // repaint only the part of the layer where land changed (plus room for smoothing, lip, shadow and glow)
+        var X0 = Math.floor(G.lox + (S.chgX0 - 7) * ppcL), Y0 = Math.floor(G.loy + (S.chgY0 - 7) * ppcL);
+        var X1 = Math.ceil(G.lox + (S.chgX1 + 8) * ppcL), Y1 = Math.ceil(G.loy + (S.chgY1 + 9) * ppcL);
+        if (X0 < 0) X0 = 0; if (Y0 < 0) Y0 = 0; if (X1 > G.lw) X1 = G.lw; if (Y1 > G.lh) Y1 = G.lh;
+        if (X1 > X0 && Y1 > Y0) { paintWorld(lctx, G.lox, G.loy, X0, Y0, X1, Y1, true); G.layerPatches++; }
+      }
+    }
+    S.chgX1 = -1; S.chgY1 = -1; S.chgX0 = N; S.chgY0 = N;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    if (z === 1) ctx.drawImage(layer.cv, lsx, lsy, bw, bh, 0, 0, bw, bh);
+    else {                                           // easing out to a wider view: the layer (already at the wider scale) is shown magnified
+      var sw = bw / z, shh = bh / z, fx = G.lox - ox / z, fy = G.loy - oy / z;
+      if (fx < 0) fx = 0; else if (fx > G.lw - sw) fx = G.lw - sw;
+      if (fy < 0) fy = 0; else if (fy > G.lh - shh) fy = G.lh - shh;
+      ctx.drawImage(layer.cv, fx, fy, sw, shh, 0, 0, bw, bh);
+    }
+  } else {
+    G.zoomPending = false;
+    if (z !== 1) { G.zoomK = 1; z = 1; ppc = ppcL; G.vw = bw / ppc; G.vh = bh / ppc; clampCamera(); ox = Math.round(bw / 2 - G.camX * ppc); oy = Math.round(ANCHOR_Y * bh - G.camY * ppc); }
+    syncShapes(-ox / ppc - 2, -oy / ppc - 2, (bw - ox) / ppc + 2, (bh - oy) / ppc + 2);
+    S.chgX1 = -1; S.chgY1 = -1; S.chgX0 = N; S.chgY0 = N;
+    paintWorld(ctx, ox, oy, 0, 0, bw, bh, false);
+  }
+
+  // visible world box, for culling
+  var vx0 = -ox / ppc - 3, vy0 = -oy / ppc - 3, vx1 = (bw - ox) / ppc + 3, vy1 = (bh - oy) / ppc + 3;
+  ctx.setTransform(ppc, 0, 0, ppc, ox, oy);
+
+  // land of the dead fading back to neutral, and the flash of freshly claimed land
+  for (i = 1; i <= MAXP; i++) {
+    sh = fadeShape[i];
+    if (sh) {
+      a = 1 - (S.tick - fadeAt[i]) / Sim.FADE_TICKS;
+      if (!(a > 0) || a > 1) fadeShape[i] = null;
+      else if (!(sh.x1 + 1 < vx0 || sh.x0 > vx1 || sh.y1 + 1 < vy0 || sh.y0 > vy1)) {
+        ctx.globalAlpha = a * 0.75; ctx.fillStyle = COL_FILL[i]; fillShape(ctx, sh);
+      }
+    }
+    sh = capShape[i];
+    if (sh) {
+      a = 1 - (S.tick + alpha - capAt[i]) / Sim.WAVE_TICKS;
+      if (!(a > 0) || a > 1 || !P[i].alive) capShape[i] = null;
+      else if (!(sh.x1 + 1 < vx0 || sh.x0 > vx1 || sh.y1 + 1 < vy0 || sh.y0 > vy1)) {
+        ctx.globalAlpha = a * a * (dark ? 0.4 : 0.6); ctx.fillStyle = dark ? COL_EDGE[i] : COL_WHITE; fillShape(ctx, sh);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // ripples: the old picture over new land, with a growing hole from where the loop closed
+  for (k = 0; k < RIP_N; k++) {
+    r = rip[k];
+    if (!r.on) continue;
+    a = (S.tick + alpha - r.t0) / RIPPLE_TICKS;
+    if (!(a >= 0 && a < 1) || !r.o) { r.on = false; continue; }
+    e = (1 - (1 - a) * (1 - a)) * r.maxR;
+    n = r.o.c;
+    n.globalAlpha = 0.5; n.beginPath(); n.arc(r.cx, r.cy, e + 0.7 * r.ppc, 0, 6.2832); n.fill();
+    n.globalAlpha = 1; n.beginPath(); n.arc(r.cx, r.cy, e, 0, 6.2832); n.fill();
+    e = ppc / r.ppc;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(r.o.cv, 0, 0, r.w, r.h, ox + r.px0 * e, oy + r.py0 * e, r.w * e, r.h * e);
+  }
+  ctx.setTransform(ppc, 0, 0, ppc, ox, oy);
+
+  // trails: dark edge of the same hue, deep saturated core, thin light glint; round caps and joins.
+  // Dark theme: a wide faint stroke underneath makes the line glow.
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (i = 1; i <= MAXP; i++) {
+    p = P[i];
+    if (!p.alive || p.trailLen === 0 || p.ptsN === 0) continue;
+    if (p.tx1 + 2 < vx0 || p.tx0 - 1 > vx1 || p.ty1 + 2 < vy0 || p.ty0 - 1 > vy1) continue;
+    n = p.ptsN;
+    ctx.beginPath();
+    ctx.moveTo(p.ptx[0], p.pty[0]);
+    for (k = 1; k < n; k++) ctx.lineTo(p.ptx[k], p.pty[k]);
+    ctx.lineTo(headX(p, alpha), headY(p, alpha));
+    if (dark) { ctx.strokeStyle = COL_GLOW[i]; ctx.globalAlpha = 0.2; ctx.lineWidth = 4.8; ctx.stroke(); ctx.globalAlpha = 1; }
+    // audit v5: a thin outer rim (ink by day, pale at night) under the casing: on mid-tone land (orange, teal, green) neither
+    // the white casing nor the line stood out (2.3:1 worst case); the rim lifts every line/land pair over 3:1
+    ctx.strokeStyle = COL_RIMLINE; ctx.globalAlpha = dark ? 0.75 : 0.85; ctx.lineWidth = 3.6; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = COL_CASE; ctx.lineWidth = 3.1; ctx.stroke();           // casing: white on cream, charcoal at night, so the line parts from any land
+    ctx.strokeStyle = COL_DEEP[i]; ctx.lineWidth = 2.2; ctx.stroke();        // the line: the owner's edge colour
+    ctx.strokeStyle = COL_FILL[i]; ctx.lineWidth = 0.7; ctx.stroke();        // a core of the owner's land colour
+    ctx.globalAlpha = 1;
+  }
+
+  // squash and stretch follows how hard each head is turning (updated once per sim step)
+  if (S.tick !== G.sqTick) {
+    k = S.tick - G.sqTick; if (!(k > 0) || k > 6) k = 6;
+    G.sqTick = S.tick;
+    for (i = 1; i <= MAXP; i++) {
+      p = P[i];
+      if (!p.alive) { sq[i] = 0; sqAng[i] = p.ang; continue; }
+      a = Sim.wrap(p.ang - sqAng[i]); if (a < 0) a = -a;
+      a = a / (k * Sim.TURN * Sim.DT); if (a > 1) a = 1;
+      e = 0.22 * k; if (e > 1) e = 1;
+      sq[i] += (a - sq[i]) * e; sqAng[i] = p.ang;
+    }
+  }
+
+  // heads: cached soft shadow, the glossy body squashed along its heading, the eye; the player last, on top
+  for (i = MAXP; i >= 1; i--) {
+    p = P[i];
+    if (!p.alive) continue;
+    hx = headX(p, alpha); hy = headY(p, alpha);
+    if (hx < vx0 || hx > vx1 || hy < vy0 || hy > vy1) continue;
+    sx = ox + hx * ppc; sy = oy + hy * ppc;
+    var cs = Math.cos(p.ang), sn = Math.sin(p.ang);
+    if (shadowSpr && !dark) {
+      ctx.setTransform(z, 0, 0, z, sx, sy + 0.55 * ppc);
+      ctx.drawImage(shadowSpr.cv, -shHalf, -shHalf);
+    }
+    if (sprites[i]) {
+      var s1 = (1.07 - 0.17 * sq[i]) * z, s2 = (0.95 + 0.15 * sq[i]) * z, mb = cs * sn * (s1 - s2);
+      ctx.setTransform(cs * cs * s1 + sn * sn * s2, mb, mb, sn * sn * s1 + cs * cs * s2, sx, sy);
+      ctx.drawImage(sprites[i].cv, -sprHalf, -sprHalf);
+      if (eyeSpr) {
+        a = ppcL * headScale() * HEAD_VR * EYE_AT * s1;
+        ctx.setTransform(cs * z, sn * z, -sn * z, cs * z, sx + cs * a, sy + sn * a);
+        ctx.drawImage(eyeSpr.cv, -eyeHalf, -eyeHalf);
+      }
+    } else {
+      ctx.setTransform(1, 0, 0, 1, sx, sy);
+      ctx.fillStyle = COL_DEEP[i]; ctx.beginPath(); ctx.arc(0, 0, ppc * headScale() * HEAD_VR, 0, 6.2832); ctx.fill();
+    }
+    if (p.look === S.revLook && i > 1 && !S.revDone && skullSpr) {     // the one that ate him last run
+      ctx.setTransform(z, 0, 0, z, sx, sy - (3.1 + 0.25 * Math.sin(G.frames * 0.08)) * ppc * headScale());
+      ctx.drawImage(skullSpr.cv, -skHalf, -skHalf);
+    }
+  }
+
+  // streak ring: how much of the window for the next quick loop is left
+  ctx.setTransform(ppc, 0, 0, ppc, ox, oy);
+  if (h1.alive && S.combo > 0) {
+    a = Sim.comboLeft();
+    if (a > 0.01) {
+      ctx.strokeStyle = COL_EDGE[1]; ctx.globalAlpha = dark ? 0.7 : 0.6; ctx.lineWidth = 0.45; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(headX(h1, alpha), headY(h1, alpha), 3, -1.5708, -1.5708 + 6.2832 * (a > 1 ? 1 : a)); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // particles: round dots that shrink away
+  for (i = 0; i < NPART; i++) {
+    if (plife[i] <= 0) continue;
+    if (px[i] < vx0 || px[i] > vx1 || py[i] < vy0 || py[i] > vy1) continue;
+    a = plife[i] / pmax[i]; if (a > 1) a = 1;
+    ctx.fillStyle = COL_DEEP[pcol[i]];
+    ctx.beginPath(); ctx.arc(px[i], py[i], psize[i] * (0.25 + 0.75 * a), 0, 6.2832); ctx.fill();
+  }
+
+  // steering stick: a faint ring where the finger went down and a dot under the finger
+  if (G.stick && G.touchId !== null && G.state === 'playing' && !G.paused) {
+    var sc = G.scale;
+    ctx.setTransform(sc, 0, 0, sc, 0, 0);
+    ctx.globalAlpha = dark ? 0.3 : 0.16; ctx.strokeStyle = dark ? COL_PALE : COL_INK; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(G.ox, G.oy, STICK_R, 0, 6.2832); ctx.stroke();
+    ctx.globalAlpha = dark ? 0.34 : 0.22; ctx.fillStyle = dark ? COL_PALE : COL_INK;
+    ctx.beginPath(); ctx.arc(G.jx, G.jy, 13, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/* ---------- HUD: one number ---------- */
+function updateHud(now, force) {
+  if (!force && now - G.hudAt < 250) return;
+  G.hudAt = now;
+  var sc = Sim.score(), s = String(sc);
+  if (s !== G.sScore) { G.sScore = s; hudScore.textContent = s; if (G.punch && !force) replay(hudScore, 'punch'); }
+  G.punch = false;
+  // passing the personal best of this mode is said once, as a line in the feed
+  if (G.pbBase > 0 && !G.newBest && sc > G.pbBase && G.state === 'playing') {
+    G.newBest = true; feedPush('New best score!', 'me', now, 0, 0); vibrate([20, 30, 20, 30, 60]); sndGood();
+  }
+}
+function recLine(mode) {
+  var r = recOf(mode);
+  return r.bestScore > 0 ? 'Best ' + r.bestScore : '';
+}
+function updateMenu() {
+  $('bestLine').textContent = recLine(store.mode);
+  setCls($('btnModeN'), 'on', store.mode === 0); setCls($('btnModeC'), 'on', store.mode === 1);
+  $('modeHint').textContent = store.mode === 1 ? 'Everyone is faster and there are twice as many rivals.' : 'Five rivals to start with. More join as you last.';
+  $('btnHaptic').textContent = 'Vibration ' + (store.muted ? 'off' : 'on');
+  $('btnSound').textContent = 'Sound ' + (store.sound ? 'on' : 'off'); $('btnSound2').textContent = $('btnSound').textContent;
+  $('btnDark').textContent = 'Dark ' + (store.dark ? 'on' : 'off'); $('btnDark2').textContent = $('btnDark').textContent;
+}
+
+/* ---------- input: every heading change is stamped with the sim step it belongs to ---------- */
+function pushInput(ang) {
+  if (G.state !== 'playing' || G.paused) return;
+  if (typeof ang !== 'number' || !(isFinite(ang) || ang === HOLD)) return;
+  var el = perfNow() - G.lastNow;
+  if (G.lastNow < 0 || !(el >= 0)) el = 0;
+  if (el > 250) el = 250;
+  var tick = S.tick + Math.floor((G.acc + el * G.timeScale) / STEP_MS);
+  if (G.pendN > 0 && G.pendTick[G.pendN - 1] >= tick) { G.pendAng[G.pendN - 1] = ang; return; }   // newest wins within a step
+  if (G.pendN >= 16) {
+    for (var i = 1; i < 16; i++) { G.pendTick[i - 1] = G.pendTick[i]; G.pendAng[i - 1] = G.pendAng[i]; }
+    G.pendN = 15;
+  }
+  G.pendTick[G.pendN] = tick; G.pendAng[G.pendN] = ang; G.pendN++;
+}
+/* Finger lifted: stop turning and keep going straight on the heading reached so far. */
+function releaseSteer() { pushInput(HOLD); }
+function applyInputs() {
+  var n = 0, i;
+  for (i = 0; i < G.pendN; i++) {
+    if (G.pendTick[i] <= S.tick) Sim.setSteer(1, G.pendAng[i] === HOLD ? P[1].ang : G.pendAng[i]);
+    else { G.pendTick[n] = G.pendTick[i]; G.pendAng[n] = G.pendAng[i]; n++; }
+  }
+  G.pendN = n;
+}
+function isUiTarget(t) { return !!(t && t.closest && t.closest('.tap')); }
+/* Joystick-style steering: heading = from where the finger went down to where it is now.
+   Inside the dead zone nothing changes; when the finger drifts far the anchor is dragged along. */
+function steerTo(x, y) {
+  var dx = x - G.ox, dy = y - G.oy;
+  if (!isFinite(dx) || !isFinite(dy)) return;
+  var d = Math.sqrt(dx * dx + dy * dy);
+  G.jx = x; G.jy = y;
+  if (d > STICK_R) { var k = (d - STICK_R) / d; G.ox += dx * k; G.oy += dy * k; }
+  if (d < DEAD_ZONE) return;
+  G.stick = true;
+  pushInput(Math.atan2(dy, dx));
+}
+function onTouchStart(e) {
+  if (isUiTarget(e.target)) return;
+  if (e.cancelable) e.preventDefault();
+  if (G.touchId !== null) {                       // a second finger never steals the steering...
+    var live = false, all = e.touches, j;
+    if (all) { for (j = 0; j < all.length; j++) if (all[j].identifier === G.touchId) live = true; } else live = true;
+    if (live) return;                             // ...unless the first one is gone and its touchend was lost
+  }
+  var t = e.changedTouches && e.changedTouches[0];
+  if (!t || !isFinite(t.clientX) || !isFinite(t.clientY)) return;
+  G.touchId = t.identifier; G.ox = t.clientX; G.oy = t.clientY; G.jx = G.ox; G.jy = G.oy; G.stick = false;
+}
+function onTouchMove(e) {
+  if (isUiTarget(e.target)) return;
+  if (e.cancelable) e.preventDefault();
+  var list = e.changedTouches;
+  if (!list) return;
+  for (var i = 0; i < list.length; i++) {
+    var t = list[i];
+    if (t.identifier !== G.touchId) continue;
+    steerTo(t.clientX, t.clientY);
+  }
+}
+function onTouchEnd(e) {
+  if (!isUiTarget(e.target) && e.cancelable) e.preventDefault();
+  var list = e.changedTouches, i;
+  if (list) for (i = 0; i < list.length; i++) if (list[i].identifier === G.touchId) G.touchId = null;
+  if (e.touches && e.touches.length === 0) G.touchId = null;
+  if (G.touchId === null) {
+    var wasStick = G.stick;
+    G.stick = false;
+    // another finger is still down: it takes over the stick, anchored where it is now (no jump in heading)
+    var rest = e.touches, t;
+    if (rest) for (i = 0; i < rest.length; i++) {
+      t = rest[i];
+      if (isUiTarget(t.target) || !isFinite(t.clientX) || !isFinite(t.clientY)) continue;
+      G.touchId = t.identifier; G.ox = t.clientX; G.oy = t.clientY; G.jx = G.ox; G.jy = G.oy;
+      break;
+    }
+    if (G.touchId === null && wasStick) releaseSteer();   // no finger left: stop turning, keep going straight
+  }
+}
+/* Mouse drag steers the same way (desktop testing). */
+var mouseDown = false;
+function onMouseDown(e) {
+  if (isUiTarget(e.target) || G.touchId !== null) return;
+  mouseDown = true; G.ox = e.clientX; G.oy = e.clientY; G.jx = G.ox; G.jy = G.oy;
+}
+function onMouseMove(e) { if (mouseDown && G.touchId === null) steerTo(e.clientX, e.clientY); }
+function onMouseUp() { if (mouseDown && G.stick && G.touchId === null) { releaseSteer(); G.stick = false; } mouseDown = false; }
+function onKey(e) {
+  var k = e.key, a = null;
+  if (k === 'ArrowUp' || k === 'w' || k === 'W') a = -Math.PI / 2;
+  else if (k === 'ArrowRight' || k === 'd' || k === 'D') a = 0;
+  else if (k === 'ArrowDown' || k === 's' || k === 'S') a = Math.PI / 2;
+  else if (k === 'ArrowLeft' || k === 'a' || k === 'A') a = Math.PI;
+  if (a !== null) { pushInput(a); if (e.preventDefault) e.preventDefault(); return; }
+  if (k === ' ' || k === 'Enter') {
+    if (G.paused) resume();
+    else if (G.state === 'menu' || G.state === 'over') { audioInit(); startGame(); }
+    if (e.preventDefault) e.preventDefault();
+  } else if (k === 'Escape' || k === 'p' || k === 'P') {
+    if (G.paused) resume(); else pause();
+  }
+}
+
+/* ---------- flow ---------- */
+function startGame() {
+  var seed = G.nextSeed !== null ? G.nextSeed : (((Date.now() & 0x7fffffff) ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0);
+  G.nextSeed = null; G.lastSeed = seed;
+  Sim.reset(seed, { mode: store.mode, skill: store.skill[store.mode], revenge: store.rev, hold: true });
+  applyPalette();
+  clearParticles(); clearShapes(); stopRipples();
+  G.state = 'playing'; G.paused = false; G.acc = 0; G.lastNow = perfNow(); G.timeScale = 1; G.dyingMs = 0;
+  G.pendN = 0; G.touchId = null; G.stick = false; G.shake = 0; G.hudAt = -1e9; G.boardAt = -1e9;
+  G.perfSum = 0; G.perfN = 0; G.perfStart = -1; G.perfIv = 0; G.slowWins = 0;
+  G.zoomLvl = 0; G.zoomK = 1; G.zoomFrom = 1; G.zoomT = 1; G.zoomPending = false;
+  G.newBest = false; G.pbBase = recOf(store.mode).bestScore; G.sqTick = 0; G.punch = false;
+  G.lastRank = 0; G.lastOf = 0; G.bestRank = 0; G.bestOf = 0;
+  sq.fill(0);
+  G.camX = P[1].x; G.camY = P[1].y; clampCamera();
+  show(startOv, false); show(overOv, false); show(pauseOv, false); show(hudEl, true);
+  feedClear(); clearPops(); comboEl.textContent = '';
+  // the rival under the skull is introduced in the feed: its symbol, its name, what happened
+  if (S.revLook > 1) feedPush(NAMES[S.revLook] + ' ate you last run', '', perfNow(), 2, 0);
+  updateHud(0, true); updateBoard(0, true); feedTick(0);
+  resize();
+  audioSync();
+}
+function lockPortrait() {
+  try {
+    if (window.screen && screen.orientation && screen.orientation.lock) {
+      var q = screen.orientation.lock('portrait');
+      if (q && q.catch) q.catch(function () {});
+    }
+  } catch (e2) { /* not supported */ }
+}
+function tryFullscreen() {
+  try {
+    var el = document.documentElement, r = null;
+    if (document.fullscreenElement) { lockPortrait(); return; }
+    if (el.requestFullscreen) r = el.requestFullscreen({ navigationUI: 'hide' });
+    // the lock is only honoured once fullscreen is active, so it has to wait for the promise
+    if (r && r.then) r.then(lockPortrait, function () {});
+  } catch (e) { /* not allowed here */ }
+}
+function pbCell(id, text, isNew) {
+  var el = $(id);
+  el.textContent = text;
+  setCls(el, 'nb', isNew);
+}
+/* One line on how the run ended: who did what, and how far from home the head was. */
+function causeText(cause, who, margin) {
+  var s = cause === 1 ? 'You crossed your own line' : cause === 2 ? 'You hit the wall' :
+    cause === 3 ? (who ? who + ' cut your line' : 'Your line was cut') :
+    cause === 4 ? (who ? 'Head-on crash with ' + who : 'Head-on crash') :
+    cause === 5 ? (who ? who + ' closed you in' : 'You were closed in') :
+    cause === 6 ? (who ? who + ' took all your land' : 'You lost all your land') : '';
+  if (s === '') return '';
+  return margin >= 0 && margin < 60 ? s + ', ' + margin.toFixed(1) + ' s from home.' : s + '.';
+}
+/* Writes a run into the records of its mode. A run that ended in a death (full) also feeds the quiet difficulty and the
+   grudge for the next run; a run quit from the pause screen keeps only its personal bests. */
+function recordRun(full) {
+  var mode = S.mode, rec = recOf(mode);
+  var sc = Sim.score(), secs = Sim.seconds(), kills = P[1].kills, streak = S.bestCombo;
+  // the best rank held; a run too short to have one counts the rank it ended on
+  var rank = G.bestRank > 0 ? G.bestRank : G.lastRank, of = G.bestRank > 0 ? G.bestOf : G.lastOf;
+  if (!isFinite(sc)) sc = 0; if (!isFinite(secs)) secs = 0;
+  var r = { mode: mode, sc: sc, secs: secs, kills: kills, streak: streak, rank: rank, of: of, oldBest: rec.bestScore,
+    isBest: sc > rec.bestScore, nbRank: rank > 0 && (rec.bestRank === 0 || rank < rec.bestRank),
+    nbKills: kills > rec.bestKills, nbTime: secs > rec.bestTime, nbStreak: streak > rec.bestCombo };
+  if (r.isBest) rec.bestScore = sc;
+  if (r.nbRank) rec.bestRank = rank;
+  if (r.nbKills) rec.bestKills = kills;
+  if (r.nbTime) rec.bestTime = secs;
+  if (r.nbStreak) rec.bestCombo = streak;
+  if (full) {
+    updateSkill(mode, secs >= 45 && S.humanCaps >= 3);
+    store.rev = S.overByLook > 1 ? S.overByLook : 0;     // who to get even with next run (nobody when it was his own line or the wall)
+  }
+  saveStore();
+  return r;
+}
+function finishGame() {
+  G.state = 'over'; G.timeScale = 1; G.pendN = 0; G.touchId = null; G.stick = false;
+  G.overAt = perfNow();                          // ignore stray taps from the last drag for a moment
+  var r = recordRun(true), rec = recOf(r.mode), eaten = S.overByLook > 1;
+  showHint(false);
+  // "Munched!" when a rival got him, "Oops!" when it was his own line, the wall or a crash nobody won
+  $('overTitle').textContent = (eaten ? 'Munched' : 'Oops') + (r.mode === 1 ? ' in Chaos!' : '!');
+  setSym($('overWhy').firstChild, eaten ? S.overByLook : 0, S.overBy > 1 ? slotInk(S.overBy) : '');
+  $('overWhy').lastChild.textContent = causeText(S.overCause, eaten ? NAMES[S.overByLook] : '', S.overMargin);
+  $('finalScore').textContent = String(r.sc);
+  $('newBest').textContent = r.isBest ? 'New best!' : 'Best ' + r.oldBest; setCls($('newBest'), 'nb', r.isBest);
+  $('stRank').textContent = rankText(r.rank, r.of); pbCell('pbRank', rankText(rec.bestRank, 0), r.nbRank);
+  $('stKills').textContent = String(r.kills); pbCell('pbKills', String(rec.bestKills), r.nbKills);
+  $('stTime').textContent = fmtTime(r.secs); pbCell('pbTime', fmtTime(rec.bestTime), r.nbTime);
+  $('stStreak').textContent = 'x' + r.streak; pbCell('pbStreak', 'x' + rec.bestCombo, r.nbStreak);
+  show(pauseOv, false); G.paused = false;
+  show(hudEl, false); show(overOv, true);
+}
+function goHome() {
+  // leaving a run from the pause screen: a death that was still playing out counts in full; a live run keeps its bests
+  // (a run whose clock never started, because he never steered, is not recorded)
+  if (G.state === 'dying') recordRun(true);
+  else if (G.state === 'playing' && !S.hold && P[1].alive) recordRun(false);
+  G.state = 'menu'; G.paused = false; showHint(false);
+  stopRipples();
+  show(overOv, false); show(pauseOv, false); show(hudEl, false); show(startOv, true);
+  updateMenu();
+}
+function pause() {
+  if (G.state !== 'playing' && G.state !== 'dying') return;
+  if (G.paused) return;
+  G.paused = true; G.pendN = 0; G.touchId = null; G.stick = false; mouseDown = false;
+  show(pauseOv, true); showHint(false);
+}
+/* The first-steer hint shows while a run waits for its first drag (and not on top of the pause screen). */
+function showHint(on) { if (G.hintOn !== on) { G.hintOn = on; show(hintEl, on); } }
+function resume() {
+  if (!G.paused) return;
+  if (rotateOv.classList.contains('show')) return;
+  G.paused = false; G.lastNow = perfNow(); G.pendN = 0; G.touchId = null; G.stick = false;
+  G.perfSum = 0; G.perfN = 0; G.perfStart = -1; G.perfIv = 0;
+  show(pauseOv, false);
+}
+
+/* ---------- adaptive resolution: full device resolution unless frames are measurably too slow ----------
+   Looks at 2 s windows: the average cost of our own frame work, and the average frame interval compared
+   with the display's refresh interval (reported by the Android wrapper, otherwise the best seen so far). */
+function perfWatch(now, cost, dtMs) {
+  if (G.perfStart < 0) { G.perfStart = now; G.perfSum = 0; G.perfN = 0; G.perfIv = 0; }
+  G.perfSum += cost; G.perfIv += dtMs; G.perfN++;
+  if (now - G.perfStart < 2000) return;
+  if (G.perfN > 20) {
+    var avg = G.perfSum / G.perfN, iv = G.perfIv / G.perfN;
+    if (iv < G.bestIv && iv >= 3) G.bestIv = iv;
+    var ref = G.displayHz >= 30 ? 1000 / G.displayHz : G.bestIv;
+    var budget = Math.min(10, Math.max(5, ref * 0.72));
+    if (G.trial > 0) {
+      // a step down was made: after two more windows, check that it bought anything
+      if (--G.trial === 0 && !(iv < G.trialIv * 0.9 || avg < G.trialAvg * 0.85)) {
+        // no: frames are simply paced like this (battery saver, a 60 Hz WebView on a 120 Hz panel, ...).
+        // Go back to the sharper picture and leave the resolution alone from now on.
+        G.resLevel = G.trialFrom; G.lowRes = G.resLevel > 0; G.adaptOff = true;
+        resize();
+      }
+      G.slowWins = 0;
+    } else if (!G.adaptOff) {
+      var slow = avg > budget || iv > ref * 1.3 + 1;
+      G.slowWins = slow ? G.slowWins + 1 : 0;
+      if ((avg > budget || G.slowWins >= 2) && G.resLevel < RES_STEPS.length - 1) {
+        var before = G.scale, from = G.resLevel;
+        G.resLevel++; G.slowWins = 0;
+        resize();
+        if (G.scale === before) { G.resLevel = from; G.adaptOff = true; resize(); }     // already at the floor
+        else { G.lowRes = true; G.trial = 2; G.trialFrom = from; G.trialIv = iv; G.trialAvg = avg; }
+      }
+    }
+  }
+  G.perfStart = now; G.perfSum = 0; G.perfN = 0; G.perfIv = 0;
+}
+
+/* ---------- main loop: fixed 60 Hz steps; a frame is drawn on every display refresh, heads extrapolated ---------- */
+function frame(now) {
+  G.rafId = window.requestAnimationFrame(frame);
+  if (typeof now !== 'number' || !isFinite(now)) now = perfNow();
+  var t0 = perfNow();
+  G.frames++;
+  // some Android builds change the viewport without a resize event (fullscreen, bars hiding)
+  if (viewW() !== G.seenW || viewH() !== G.seenH || curDpr() !== G.seenDpr) resize();
+  if (G.lastNow < 0) G.lastNow = now;
+  var dtMs = now - G.lastNow;
+  G.lastNow = now;
+  if (!(dtMs >= 0)) dtMs = 0;
+  var rawDt = dtMs;
+  if (dtMs > 250) dtMs = 250;
+  var running = (G.state === 'playing' || G.state === 'dying') && !G.paused;
+  if (running) {
+    G.acc += dtMs * G.timeScale;
+    var steps = 0;
+    while (G.acc >= STEP_MS && steps < 5) {
+      if (G.state === 'playing') applyInputs();
+      Sim.step();
+      G.acc -= STEP_MS; steps++;
+      if (G.state === 'playing' && S.over) { G.state = 'dying'; G.timeScale = 0.25; G.dyingMs = 0; G.pendN = 0; }
+    }
+    if (G.acc >= STEP_MS) G.acc = G.acc % STEP_MS;       // drop time we could not simulate
+    drainEvents(now);
+    updateParticles(dtMs * G.timeScale / 1000);
+    if (G.state === 'dying') {
+      G.dyingMs += dtMs;
+      if (G.dyingMs >= 600) finishGame();
+    }
+    updateHud(now, false);
+    updateBoard(now, false);
+    feedTick(now);
+    showHint(G.state === 'playing' && S.hold && P[1].alive);
+  }
+  audioTick(now);
+  var inGame = G.state === 'playing' || G.state === 'dying';
+  var alpha = inGame && running && G.acc < STEP_MS ? G.acc / STEP_MS : 0;
+  render(alpha, running ? dtMs / 1000 : 0);
+  if (running && G.state === 'playing' && rawDt <= 250) {
+    var rz = G.resizes;
+    perfWatch(now, perfNow() - t0, rawDt);
+    // a change of resolution empties the canvas: draw this frame again at once, so that no blank frame is ever shown
+    if (G.resizes !== rz) render(alpha, 0);
+  }
+}
+
+/* ---------- wiring (runs exactly once) ---------- */
+function init() {
+  buildSymNodes();
+  loadStore();
+  Sim.warm();
+  Sim.reset(1);
+  setCls(document.body, 'dark', store.dark);
+  applyPalette();
+  updateMenu();
+  resize();
+  if (store.dark) applyTheme();
+  var opt = { passive: false };
+  document.addEventListener('touchstart', onTouchStart, opt);
+  document.addEventListener('touchmove', onTouchMove, opt);
+  document.addEventListener('touchend', onTouchEnd, opt);
+  document.addEventListener('touchcancel', onTouchEnd, opt);
+  document.addEventListener('mousedown', onMouseDown);
+  document.addEventListener('mousemove', onMouseMove);
+  document.addEventListener('mouseup', onMouseUp);
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); G.lastNow = -1; audioSync(); });
+  window.addEventListener('blur', function () { pause(); });
+  window.addEventListener('pagehide', function () { pause(); });
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
+  $('btnPlay').addEventListener('click', function () { audioInit(); tryFullscreen(); startGame(); });
+  $('btnRestart').addEventListener('click', function () { if (G.overAt && perfNow() - G.overAt < 700) return; audioInit(); startGame(); });
+  $('btnHome').addEventListener('click', function () { if (G.overAt && perfNow() - G.overAt < 700) return; goHome(); });
+  $('btnHaptic').addEventListener('click', function () {
+    store.muted = !store.muted; saveStore(); updateMenu();
+    if (!store.muted) vibrate(15);
+  });
+  function setMode(m) { return function () { store.mode = m; saveStore(); updateMenu(); }; }
+  $('btnModeN').addEventListener('click', setMode(0));
+  $('btnModeC').addEventListener('click', setMode(1));
+  function toggleSound(e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    store.sound = !store.sound; saveStore(); updateMenu();
+    if (store.sound) { audioInit(); audioSync(); sndPop(1); } else audioSync();
+  }
+  function toggleDark(e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    store.dark = !store.dark; saveStore(); updateMenu(); applyTheme();
+  }
+  $('btnSound').addEventListener('click', toggleSound); $('btnSound2').addEventListener('click', toggleSound);
+  $('btnDark').addEventListener('click', toggleDark); $('btnDark2').addEventListener('click', toggleDark);
+  $('btnPause').addEventListener('click', function () { pause(); });
+  $('btnQuit').addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); goHome(); });
+  pauseOv.addEventListener('click', resume);
+  G.rafId = window.requestAnimationFrame(frame);
+}
+
+/* ---------- harmless test hook ---------- */
+window.__INKREEF__ = {
+  Sim: Sim, state: S, game: G, store: store,
+  stepSim: function (n) { n = n || 1; for (var i = 0; i < n; i++) Sim.step(); },
+  setInput: function (ang) { return Sim.setSteer(1, ang); },
+  reset: function (seed, opts) { Sim.reset(seed, opts); applyPalette(); buildAssets(); clearParticles(); clearShapes(); stopRipples(); },
+  rng: Sim.rnd,
+  start: startGame, pause: pause, resume: resume, home: goHome,
+  /* Android back: a running game pauses; the pause and results screens go home; true means handled, false means "leave". */
+  back: function () {
+    if ((G.state === 'playing' || G.state === 'dying') && !G.paused) { pause(); return true; }
+    if (G.paused || G.state === 'over') { goHome(); return true; }   // one level up: pause or results -> home
+    return false;                                                     // home screen: leave the app
+  },
+  /* The Android wrapper reports the screen's refresh rate so slow frames can be recognised. */
+  setDisplayHz: function (hz) { if (typeof hz === 'number' && hz >= 30 && hz <= 480) G.displayHz = hz; },
+  colors: COLS,
+  gfx: {
+    buildLandShape: buildLandShape, buildClaimShape: buildClaimShape, shapes: shapes, fadeShape: fadeShape, capShape: capShape,
+    hasPath2D: HAS_P2D, emitLoops: emitLoops, headScale: headScale, headVR: HEAD_VR, symR: SYM_R, startZoom: startZoom,
+    view: function () { return { camX: G.camX, camY: G.camY, vw: G.vw, vh: G.vh, anchorY: ANCHOR_Y }; }, ripples: rip, rippleCount: rippleCount, squash: sq,
+    lastLoops: function () { return { X: ex.slice(0, exN), Y: ey.slice(0, exN), L: loopLen.slice(0, loopN) }; }
+  },
+  particles: { life: plife, count: function () { var n = 0; for (var i = 0; i < NPART; i++) if (plife[i] > 0) n++; return n; }, size: NPART },
+  ui: {
+    names: NAMES, hero: HERO, feedText: feedText, feedPush: feedPush, feedTick: feedTick, feedLines: function () { return feedTxt.slice(0, feedN); },
+    rankBoard: rankBoard, boardIds: lbIds, boardRanks: lbRanks, boardCount: function () { return lbN; }, updateBoard: updateBoard,
+    zooms: ZOOMS, zoomAt: ZOOM_AT, zoomFor: zoomFor, comboPop: comboPop, rankText: rankText, causeText: causeText, rankFrom: RANK_FROM,
+    boardOf: function () { return lbOf; }, boardScores: lbSc, loadStore: loadStore, saveStore: saveStore, storeKey: STORE_KEY, storeV: STORE_V,
+    symbols: SYMS, symbolNames: SYM_NAMES, symbolNodes: SYM_NODE, symPaint: symPaint,
+    updateSkill: updateSkill, recOf: recOf, popFreq: popFreq, trailFreq: trailFreq, applyTheme: applyTheme
+  },
+  audio: AU
+};
+
+init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+#!/usr/bin/env python
+# MunchCore: the C++ hot paths of MunchMunch (GDExtension).
+# Always add: custom_api_file=<full path>/native/extension_api.json
+# Build:  python -m SCons platform=windows target=template_debug
+#         python -m SCons platform=android arch=arm64  target=template_debug ANDROID_HOME=<sdk>
+#         python -m SCons platform=android arch=x86_64 target=template_debug ANDROID_HOME=<sdk>
+# godot-cpp is built against extension_api.json dumped from our Godot 4.7.2 binary (exact API match).
+import os
+
+env = SConscript("godot-cpp/SConstruct")
+env.Append(CPPPATH=["src/"])
+# Bit-exact maths with the JS: no fused multiply-add, no fast-math.
+if env["platform"] == "windows":
+    env.Append(CCFLAGS=["/fp:precise"])              # MSVC: precise is also "no contraction" unless /fp:contract is given
+else:
+    env.Append(CCFLAGS=["-ffp-contract=off", "-fno-fast-math"])   # clang (NDK) would fuse a*b+c by default
+sources = Glob("src/*.cpp")
+
+suffix = env["suffix"].replace(".dev", "")
+lib = env.SharedLibrary("../bin/libmunchcore{}{}".format(suffix, env["SHLIBSUFFIX"]), source=sources)
+Default(lib)

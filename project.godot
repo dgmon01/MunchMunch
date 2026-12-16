@@ -1,0 +1,43 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/icon="res://icon/icon_192.png"
+boot_splash/bg_color=Color(0.984314, 0.964706, 0.92549, 1)
+boot_splash/image="res://icon/splash.png"
+boot_splash/stretch_mode=0
+boot_splash/use_filter=true
+
+config/name="MunchMunch"
+config/version="6.0"
+config/quit_on_go_back=false
+run/main_scene="res://game/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[debug]
+
+gdscript/warnings/integer_division=0
+gdscript/warnings/narrowing_conversion=0
+
+[display]
+
+window/size/viewport_width=540
+window/size/viewport_height=1200
+window/size/window_width_override=405
+window/size/window_height_override=900
+window/stretch/mode="disabled"
+window/handheld/orientation=1
+window/vsync/vsync_mode=1
+window/frame_pacing/android/enable_frame_pacing=false
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

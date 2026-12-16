@@ -1,0 +1,27 @@
+# Godot
+.godot/
+/build/
+*.apk
+*.aab
+*.idsig
+
+# C++ build outputs (rebuild with SCons, see README.md)
+/bin/*.dll
+/bin/*.so
+/bin/*.exp
+/bin/*.lib
+/bin/*.pdb
+*.obj
+*.o
+*.os
+.sconsign*.dblite
+*.log
+
+# signing: never commit keys, or a preset that may hold keystore paths and passwords
+/export_presets.cfg
+export_credentials.cfg
+*.keystore
+*.jks
+*.p12
+*.pem
+.env
